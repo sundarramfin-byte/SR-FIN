@@ -1,3 +1,5 @@
+import { LOAN_TYPES } from "./charges";
+
 export type FieldDef = {
   key: string;
   label: string;
@@ -112,7 +114,7 @@ export const coEmploymentFields: FieldDef[] = [
 
 // LOAN REQUIREMENT DETAILS (all customer types)
 export const loanRequirementFields: FieldDef[] = [
-  f("loanType", "Type of loan"),
+  f("loanType", "Type of loan", { type: "select", options: LOAN_TYPES }),
   f("purchaseCost", "Purchase cost (Rs)", { type: "number" }),
   f("loanAmount", "Loan amount required (Rs)", { type: "number" }),
   f("purpose", "Purpose of loan", { wide: true }),

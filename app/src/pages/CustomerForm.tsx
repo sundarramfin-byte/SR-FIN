@@ -29,6 +29,7 @@ function Grid({ fields, value, onChange }: { fields: FieldDef[]; value: Sec; onC
             <select value={value[fd.key] ?? ""} onChange={(e) => set(fd.key, e.target.value)}>
               <option value="">—</option>
               {fd.options!.map((o) => <option key={o}>{o}</option>)}
+              {value[fd.key] && !fd.options!.includes(value[fd.key]) && <option>{value[fd.key]}</option>}
             </select>
           ) : fd.type === "date" ? (
             <DateInput value={value[fd.key] ?? ""} onChange={(v) => set(fd.key, v)} />
