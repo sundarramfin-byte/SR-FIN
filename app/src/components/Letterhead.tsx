@@ -55,7 +55,7 @@ export function SignBlock({ showESign = false, signer, gap = "auto" }: {
               style={{ maxHeight: 48, maxWidth: 160, objectFit: "contain", display: "block" }}
             />
             <span style={{ fontSize: "8.5px", color: "var(--green-primary, #205448)", letterSpacing: "0.5px", fontWeight: 700, textTransform: "uppercase" }}>
-              ✓ Digitally Signed (e-Sign)
+              ✓ Digitally Signed
             </span>
           </div>
         ) : (

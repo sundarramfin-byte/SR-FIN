@@ -57,7 +57,7 @@ export async function shareInvoicePdf(
   const file = new File([blob], filename, { type: "application/pdf" });
 
   const cleanCell = (cell ?? "").replace(/\D/g, "");
-  const text = `Dear ${customerName},\n\nPlease find your Invoice No: ${invoiceNo} (e-Signed) from SUNDAR RAM FIN CONSULTANCY [P] LTD attached.\n\nThank you for choosing us!`;
+  const text = `Dear ${customerName},\n\nPlease find your Invoice No: ${invoiceNo} (Digitally Signed) from SUNDAR RAM FIN CONSULTANCY [P] LTD attached.\n\nThank you for choosing us!`;
 
   // 1. Try Native Web Share API with File (Supported on Android, iOS, Windows 11 Chrome/Edge)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
