@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { Empty, Fld, PageHead } from "../components/ui";
+import { Empty, Fld, PageHead, DateInput } from "../components/ui";
 import { FY_START, fmtDate, inr, MONTHS, today } from "../lib/format";
 
 export function DayBook() {
@@ -12,8 +12,8 @@ export function DayBook() {
   return (
     <>
       <PageHead title="Day Book">
-        <Fld label="From"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Fld>
-        <Fld label="To"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Fld>
+        <Fld label="From"><DateInput value={from} onChange={setFrom} /></Fld>
+        <Fld label="To"><DateInput value={to} onChange={setTo} /></Fld>
         <button className="btn secondary" onClick={() => window.print()}>Print</button>
       </PageHead>
       <div className="print-area">

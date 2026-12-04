@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
 import { Letterhead, SignBlock } from "../components/Letterhead";
-import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast } from "../components/ui";
+import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput } from "../components/ui";
 import { buildInvoiceLines, GROUPS, type InvoiceLine } from "../lib/charges";
 import { fmtDate, inr, today } from "../lib/format";
 import { downloadInvoicePdf, shareInvoicePdf } from "../lib/pdf";
@@ -186,7 +186,7 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
             {files.map((f) => <option key={f._id} value={f._id}>{f.bankName} {f.fileNo}</option>)}
           </select>
         </Fld>
-        <Fld label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Fld>
+        <Fld label="Date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label="Property type">
           <select value={propertyType} onChange={(e) => setPropertyType(e.target.value)}><option>Old</option><option>New</option></select>
         </Fld>

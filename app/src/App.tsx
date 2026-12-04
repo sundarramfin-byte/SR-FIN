@@ -8,6 +8,7 @@ import CustomerForm from "./pages/CustomerForm";
 import CustomerHub from "./pages/CustomerHub";
 import Customers from "./pages/Customers";
 import Dashboard from "./pages/Dashboard";
+import FormEditor from "./pages/FormEditor";
 import Invoices from "./pages/Invoices";
 import { Receipts, Vouchers } from "./pages/Payments";
 import PublicInvoice from "./pages/PublicInvoice";
@@ -57,6 +58,7 @@ export default function App() {
               <Route path="/voucher" element={<Vouchers />} />
               <Route path="/day-book" element={<DayBook />} />
               <Route path="/yearly-report" element={<Yearly />} />
+              <Route path="/form-editor" element={<FormEditor />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>

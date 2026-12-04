@@ -323,7 +323,7 @@ code { background: var(--sage); padding: 1px 6px; border-radius: 6px; font-size:
 /* date filter */
 .range { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .range select { padding-right: 28px; font-weight: 600; color: var(--green-primary); background-color: var(--card); }
-.range input[type="date"] { padding: 7px 10px; }
+.range input { padding: 7px 10px; width: 130px; }
 
 /* ---------- tables ---------- */
 table.t { width: 100%; border-collapse: collapse; background: var(--card); }
@@ -936,3 +936,15 @@ select { cursor: pointer; }
 .modal-head .btn.ghost:hover { background: rgba(255, 255, 255, 0.18); }
 .modal-head .btn.primary { background: #fff; border-color: #fff; color: var(--green-primary); }
 .modal-head .btn-group { border-color: rgba(255, 255, 255, 0.55) !important; }
+
+/* ---------- larger receipt / voucher ---------- */
+.doc.doc-lg { font-size: 14.5px; }
+.doc-lg .doc-head .logo { width: 104px; height: 104px; }
+.doc-lg .doc-head-text { font-size: 14.5px; }
+.doc-lg .doc-head-text img { height: 34px !important; max-width: 380px !important; }
+.doc-lg .doc-title { font-size: 18px; margin: 16px 0 18px; }
+.doc-lg .meta { font-size: 14.5px; margin-bottom: 14px; }
+.doc.doc-lg th, .doc.doc-lg td { font-size: 14px; padding: 9px 10px !important; }
+.doc-lg .sign div { font-size: 14px !important; }
+.doc-lg .sign img { max-height: 60px !important; max-width: 200px !important; }
+.doc.doc-lg .sign { margin-top: 48px !important; }

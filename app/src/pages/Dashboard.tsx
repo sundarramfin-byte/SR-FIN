@@ -3,7 +3,7 @@ import { useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Banknote, Copy, ExternalLink, Link2, MessageCircle, FileStack, HandCoins, Landmark, Receipt, Users, Wallet, type LucideIcon } from "lucide-react";
 import { api } from "../../convex/_generated/api";
-import { useToast } from "../components/ui";
+import { useToast, DateInput } from "../components/ui";
 import { fmtDate, FY_START, inr } from "../lib/format";
 
 /* ---------------- date range ---------------- */
@@ -194,9 +194,9 @@ export default function Dashboard() {
         <div className="range">
           {preset === "custom" && (
             <>
-              <input type="date" aria-label="From date" value={cFrom} onChange={(e) => setCFrom(e.target.value)} />
+              <DateInput label="From date" value={cFrom} onChange={setCFrom} />
               <span className="hint">to</span>
-              <input type="date" aria-label="To date" value={cTo} onChange={(e) => setCTo(e.target.value)} />
+              <DateInput label="To date" value={cTo} onChange={setCTo} />
             </>
           )}
           <select aria-label="Date filter" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>

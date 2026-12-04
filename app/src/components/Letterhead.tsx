@@ -23,17 +23,24 @@ export function Letterhead({ title, children }: { title?: string; children?: Rea
   );
 }
 
-export function SignBlock({ showESign = false }: { showESign?: boolean } = {}) {
+export function SignBlock({ showESign = false, signer, gap = "auto" }: {
+  showESign?: boolean;
+  /** Name printed under the customer signature line. */
+  signer?: string;
+  /** Space above the block; "auto" pushes it to the bottom of the page. */
+  gap?: number | "auto";
+} = {}) {
   const s = useQuery(api.settings.get);
   const hasESign = showESign && Boolean(s?.eSignature) && s?.eSignEnabled !== false;
 
   return (
-    <div className="sign" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto", paddingTop: "24px" }}>
+    <div className="sign" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: gap, paddingTop: "24px" }}>
       <div>
         <div style={{ height: 42 }} />
         <div style={{ borderTop: "1px dashed #777", paddingTop: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
           CUSTOMER SIGNATURE
         </div>
+        {signer && <div style={{ fontSize: "0.8rem", color: "#333" }}>{signer}</div>}
       </div>
       <div style={{ textAlign: "right", minWidth: 210 }}>
         <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--c-primary-dark, #205448)" }}>

@@ -3,8 +3,8 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
-import { Letterhead } from "../components/Letterhead";
-import { Empty, Fld, Modal, PageHead, useToast } from "../components/ui";
+import { Letterhead, SignBlock } from "../components/Letterhead";
+import { Empty, Fld, Modal, PageHead, useToast, DateInput } from "../components/ui";
 import { PAYMENT_METHODS } from "../lib/charges";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
 
@@ -133,7 +133,7 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
   return (
     <Modal title={`New ${kind}`} onClose={onClose} actions={<button className="btn secondary sm" onClick={save}>Save</button>}>
       <div className="grid" style={{ marginBottom: 14 }}>
-        <Fld label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Fld>
+        <Fld label="Date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label={isReceipt ? "Customer (Type to search)" : "Customer (optional)"}>
           <CustomerCombobox
             value={customerId}
@@ -185,10 +185,23 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
 function PaymentPreview({ kind, row, onClose }: { kind: "receipt" | "voucher"; row: DocRow; onClose: () => void }) {
   const s = useQuery(api.settings.get);
   const isReceipt = kind === "receipt";
+  const [eSign, setESign] = useState(true);
+  // same rule SignBlock uses to decide whether there is a signature to stamp
+  const noSignature = s !== undefined && (!s?.eSignature || s.eSignEnabled === false);
+
   return (
-    <Modal title={row.no} onClose={onClose} actions={<button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>}>
+    <Modal title={row.no} onClose={onClose} actions={
+      <>
+        <button type="button" className={`btn sm ${eSign ? "primary" : "secondary"}`} aria-pressed={eSign} onClick={() => setESign(true)}>🖋️ e-Sign</button>
+        <button type="button" className={`btn sm ${eSign ? "secondary" : "primary"}`} aria-pressed={!eSign} onClick={() => setESign(false)}>📝 Blank (pen sign)</button>
+        <button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>
+      </>
+    }>
+      {eSign && noSignature && (
+        <div className="banner no-print">No e-signature is switched on. Add or enable it in Settings → Digital Signature.</div>
+      )}
       <div className="print-area">
-        <div className="doc">
+        <div className="doc doc-lg">
           <Letterhead title={isReceipt ? "RECEIPT" : "VOUCHER"}>
             <div className="meta">
               <div>{isReceipt ? "CUSTOMER NAME" : "PAYEE"}: <b>{row.who}</b><br />CELL NO: {row.cell}</div>
@@ -203,10 +216,7 @@ function PaymentPreview({ kind, row, onClose }: { kind: "receipt" | "voucher"; r
             </tbody>
           </table>
           <p>Amount in words: {amountInWords(row.total)}</p>
-          <div className="sign">
-            <div>CUSTOMER SIGNATURE<br />{row.who}</div>
-            <div style={{ textAlign: "right" }}>{s?.companyName}<div style={{ marginTop: 30 }}>DIRECTOR<br />{s?.directorName}</div></div>
-          </div>
+          <SignBlock showESign={eSign} signer={row.who} gap={48} />
         </div>
       </div>
     </Modal>

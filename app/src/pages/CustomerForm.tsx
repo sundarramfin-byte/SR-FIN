@@ -3,11 +3,12 @@ import { useMutation, useQuery } from "convex/react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Badge, Fld, PageHead, useToast } from "../components/ui";
+import { Badge, DateInput, Fld, PageHead, useToast } from "../components/ui";
 import { REFERRERS } from "../lib/charges";
 import { ageFrom } from "../lib/format";
-import * as C from "../lib/formConfig";
 import type { FieldDef } from "../lib/formConfig";
+import { sectionFields } from "../lib/formLayout";
+import type { FormLayout, SectionKey } from "../lib/formLayout";
 import LoanFiles from "./LoanFiles";
 
 type Sec = Record<string, string>;
@@ -29,13 +30,15 @@ function Grid({ fields, value, onChange }: { fields: FieldDef[]; value: Sec; onC
               <option value="">—</option>
               {fd.options!.map((o) => <option key={o}>{o}</option>)}
             </select>
+          ) : fd.type === "date" ? (
+            <DateInput value={value[fd.key] ?? ""} onChange={(v) => set(fd.key, v)} />
           ) : fd.type === "textarea" ? (
             <textarea value={value[fd.key] ?? ""} onChange={(e) => set(fd.key, e.target.value)} />
           ) : (
             <input
               className={fd.type === "computed" ? "computed" : ""}
               readOnly={fd.type === "computed"}
-              type={fd.type === "date" ? "date" : fd.type === "number" ? "number" : "text"}
+              type={fd.type === "number" ? "number" : "text"}
               value={value[fd.key] ?? ""}
               onChange={(e) => set(fd.key, e.target.value)}
             />
@@ -81,6 +84,8 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
   const nav = useNavigate();
   const toast = useToast();
   const data = useQuery(api.customers.get, isNew ? "skip" : { id: id as Id<"customers"> });
+  const layout = (useQuery(api.formLayout.get) ?? { sections: {} }) as FormLayout;
+  const fields = (key: SectionKey) => sectionFields(layout, key, true);
   const create = useMutation(api.customers.create);
   const update = useMutation(api.customers.update);
 
@@ -214,41 +219,41 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
       </div>
 
       <div className="card" id="sec-applicant"><h2 style={{ marginBottom: 12 }}>Applicant</h2>
-        <Grid fields={C.applicantFields} value={applicant} onChange={setApplicant} /></div>
+        <Grid fields={fields("applicant")} value={applicant} onChange={setApplicant} /></div>
       <div className="card" id="sec-current"><h2 style={{ marginBottom: 12 }}>Current address</h2>
-        <Grid fields={C.currentAddressFields} value={currentAddress} onChange={setCurrent} /></div>
+        <Grid fields={fields("currentAddress")} value={currentAddress} onChange={setCurrent} /></div>
       <div className="card" id="sec-permanent">
         <div className="row" style={{ marginBottom: 12 }}>
           <h2>Permanent address</h2>
           <button type="button" className="btn secondary sm" onClick={() => setPermanent({ ...currentAddress })}>Same as current address</button>
         </div>
-        <Grid fields={C.permanentAddressFields} value={permanentAddress} onChange={setPermanent} /></div>
+        <Grid fields={fields("permanentAddress")} value={permanentAddress} onChange={setPermanent} /></div>
       {company ? (
         <>
           <div className="card" id="sec-company"><h2 style={{ marginBottom: 12 }}>Business details</h2>
-            <Grid fields={C.companyFields} value={companyD} onChange={setCompany} /></div>
+            <Grid fields={fields("company")} value={companyD} onChange={setCompany} /></div>
           <div className="card" id="sec-office"><h2 style={{ marginBottom: 12 }}>Office / Business details</h2>
-            <Grid fields={C.officeBusinessFields} value={officeDetails} onChange={setOffice} /></div>
+            <Grid fields={fields("officeBusiness")} value={officeDetails} onChange={setOffice} /></div>
           <div className="card" id="sec-coemp"><h2 style={{ marginBottom: 12 }}>Employment / Business details (Co-applicant)</h2>
-            <Grid fields={C.coEmploymentFields} value={coEmployment} onChange={setCoEmp} /></div>
+            <Grid fields={fields("coEmployment")} value={coEmployment} onChange={setCoEmp} /></div>
           <div className="card" id="sec-directors"><h2 style={{ marginBottom: 12 }}>Directors</h2>
-            <ListSection title="Director" fields={C.directorFields} items={directors} onChange={setDirectors} addLabel="Add director" /></div>
+            <ListSection title="Director" fields={fields("directors")} items={directors} onChange={setDirectors} addLabel="Add director" /></div>
         </>
       ) : (
         <div className="card" id="sec-employment"><h2 style={{ marginBottom: 12 }}>{type === "NRI" ? "Employment details (overseas)" : "Employment details"}</h2>
-          <Grid fields={type === "NRI" ? C.nriEmploymentFields : C.employmentFields} value={employment} onChange={setEmployment} /></div>
+          <Grid fields={fields(type === "NRI" ? "nriEmployment" : "employment")} value={employment} onChange={setEmployment} /></div>
       )}
       <div className="card" id="sec-coapp"><h2 style={{ marginBottom: 12 }}>Co-applicants</h2>
-        <ListSection title="Co-applicant" fields={C.coApplicantFields} items={coApplicants} onChange={setCo} addLabel="Add co-applicant" /></div>
+        <ListSection title="Co-applicant" fields={fields("coApplicants")} items={coApplicants} onChange={setCo} addLabel="Add co-applicant" /></div>
       <div className="card" id="sec-loanreq"><h2 style={{ marginBottom: 12 }}>Loan requirement details</h2>
-        <Grid fields={C.loanRequirementFields} value={loanRequirement} onChange={setLoanReq} /></div>
+        <Grid fields={fields("loanRequirement")} value={loanRequirement} onChange={setLoanReq} /></div>
       <div className="card" id="sec-existing"><h2 style={{ marginBottom: 12 }}>Existing loan details (if any)</h2>
-        <ListSection title="Loan" fields={C.existingLoanFields} items={existingLoans} onChange={setLoans} addLabel="Add loan" /></div>
+        <ListSection title="Loan" fields={fields("existingLoans")} items={existingLoans} onChange={setLoans} addLabel="Add loan" /></div>
 
       <div className="card" id="sec-refs"><h2 style={{ marginBottom: 12 }}>References (friends)</h2>
-        <ListSection title="Reference" fields={C.referenceFields} items={references} onChange={setRefs} max={2} addLabel="Add reference" /></div>
+        <ListSection title="Reference" fields={fields("references")} items={references} onChange={setRefs} max={2} addLabel="Add reference" /></div>
       <div className="card" id="sec-property"><h2 style={{ marginBottom: 12 }}>Property details</h2>
-        <Grid fields={C.propertyFields} value={property} onChange={setProperty} /></div>
+        <Grid fields={fields("property")} value={property} onChange={setProperty} /></div>
 
       {!embedded && <div className="card" id="sec-loans">
         <h2 style={{ marginBottom: 12 }}>Loan files</h2>

@@ -14,6 +14,7 @@ import type * as bankInvoices from "../bankInvoices.js";
 import type * as banks from "../banks.js";
 import type * as customers from "../customers.js";
 import type * as expenseHeads from "../expenseHeads.js";
+import type * as formLayout from "../formLayout.js";
 import type * as invoices from "../invoices.js";
 import type * as lib from "../lib.js";
 import type * as loanFiles from "../loanFiles.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   banks: typeof banks;
   customers: typeof customers;
   expenseHeads: typeof expenseHeads;
+  formLayout: typeof formLayout;
   invoices: typeof invoices;
   lib: typeof lib;
   loanFiles: typeof loanFiles;

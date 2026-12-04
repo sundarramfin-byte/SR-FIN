@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { layoutFields } from "./formLayout";
 
 // Free-form string maps keep the long application forms flexible
 // (the form layout itself is driven by field config in src/lib/formConfig.ts).
@@ -36,6 +37,9 @@ export default defineSchema({
     eSignature: v.optional(v.string()),
     eSignEnabled: v.optional(v.boolean()),
   }),
+
+  // changes made on the "Edit Client Form" page
+  formLayout: defineTable(layoutFields),
 
   counters: defineTable({ name: v.string(), value: v.number() }).index("by_name", ["name"]),
 

@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { errMsg } from "../lib/format";
+import { errMsg, isoToTyped, maskDate, typedToIso } from "../lib/format";
 
 /* ---------------- toasts ---------------- */
 type Toast = { id: number; text: string; err?: boolean };
@@ -60,6 +60,41 @@ export function Fld({ label, wide, children }: { label: string; wide?: boolean; 
       <span className="lbl">{label}</span>
       {children}
     </label>
+  );
+}
+
+/** A date typed by hand as DD-MM-YYYY (no calendar popup). value / onChange use ISO YYYY-MM-DD. */
+export function DateInput({ value, onChange, label }: { value: string; onChange: (iso: string) => void; label?: string }) {
+  const [text, setText] = useState(isoToTyped(value));
+  const [last, setLast] = useState(value);
+  // refill the box when the value is changed from outside (record loaded, form reset)
+  if (value !== last) {
+    setLast(value);
+    setText(isoToTyped(value));
+  }
+  const invalid = text !== "" && !typedToIso(text);
+
+  return (
+    <>
+      <input
+        type="text"
+        inputMode="numeric"
+        placeholder="DD-MM-YYYY"
+        aria-label={label}
+        aria-invalid={invalid}
+        value={text}
+        // stops a form from being submitted with a half-typed date
+        ref={(el) => el?.setCustomValidity(invalid ? "Enter the date as DD-MM-YYYY" : "")}
+        onChange={(e) => {
+          const next = maskDate(e.target.value);
+          const iso = typedToIso(next);
+          setText(next);
+          setLast(iso);
+          onChange(iso);
+        }}
+      />
+      {text.length === 10 && invalid && <small className="warn">This date does not exist</small>}
+    </>
   );
 }
 

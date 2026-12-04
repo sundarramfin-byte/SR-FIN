@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "convex/react";
 import {
-  Bell, BookOpen, Building2, CalendarRange, FileText, Landmark, LayoutDashboard,
+  Bell, BookOpen, Building2, CalendarRange, ClipboardPen, FileText, Landmark, LayoutDashboard,
   LogOut, Menu, ReceiptText, Search, Settings as SettingsIcon, UserRound, Users, Wallet, Activity, type LucideIcon,
 } from "lucide-react";
 import { api } from "../../convex/_generated/api";
@@ -19,6 +19,7 @@ export const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/voucher", label: "Voucher", icon: Wallet },
   { to: "/day-book", label: "Day Book", icon: BookOpen },
   { to: "/yearly-report", label: "Yearly Report", icon: CalendarRange },
+  { to: "/form-editor", label: "Edit Client Form", icon: ClipboardPen },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 

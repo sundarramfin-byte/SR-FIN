@@ -5,7 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { LoanFileCombobox } from "../components/CustomerCombobox";
 import { Letterhead } from "../components/Letterhead";
-import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast } from "../components/ui";
+import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput } from "../components/ui";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
 import { CHANNELS, codeFor, PAYOUT_BANKS, THAWA_ADDRESS, THAWA_NAME } from "../lib/payoutBank";
 import type { Channel } from "../lib/payoutBank";
@@ -294,7 +294,7 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
           </select>
         </Fld>
 
-        <Fld label="Invoice date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Fld>
+        <Fld label="Invoice date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label="Business month (YYYY-MM)"><input type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></Fld>
         <Fld label="DSA name"><input value={dsaName} onChange={(e) => { setDsaName(e.target.value); mark("dsaName"); }} /></Fld>
         <Fld label="Contact no"><input value={contactNo} onChange={(e) => { setContact(e.target.value); mark("contactNo"); }} /></Fld>
@@ -306,7 +306,7 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
         <Fld label="Recipient Address" wide><input value={toAddress} onChange={(e) => setAddr(e.target.value)} /></Fld>
         <Fld label="Name of the Borrower"><input value={borrower} onChange={(e) => setBorrower(e.target.value)} /></Fld>
         <Fld label="Product"><input value={product} onChange={(e) => setProduct(e.target.value)} /></Fld>
-        <Fld label="Disbursal date"><input type="date" value={disbDate} onChange={(e) => setDisbDate(e.target.value)} /></Fld>
+        <Fld label="Disbursal date"><DateInput value={disbDate} onChange={setDisbDate} /></Fld>
         <Fld label="Disbursal amount ₹"><input type="number" value={disb} onChange={(e) => setDisb(e.target.value)} /></Fld>
         <Fld label="Payout %"><input type="number" step="0.01" value={pct} onChange={(e) => setPct(e.target.value)} /></Fld>
         <Fld label="Insurance disbursal ₹"><input type="number" value={ins} onChange={(e) => setIns(e.target.value)} /></Fld>

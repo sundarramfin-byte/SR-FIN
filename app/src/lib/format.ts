@@ -19,6 +19,25 @@ export const fmtDate = (iso?: string) => {
   return d && m && y ? `${d}/${m}/${y}` : iso;
 };
 
+/** ISO (YYYY-MM-DD) -> DD-MM-YYYY, as typed in date boxes */
+export const isoToTyped = (iso?: string) => (iso ? iso.split("-").reverse().join("-") : "");
+
+/** Digits as the user types -> DD-MM-YYYY with the dashes filled in. */
+export const maskDate = (raw: string) => {
+  const d = raw.replace(/\D/g, "").slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join("-");
+};
+
+/** DD-MM-YYYY -> ISO; "" while incomplete or if the date does not exist (e.g. 31-02-2026). */
+export const typedToIso = (text: string) => {
+  const m = text.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!m) return "";
+  const [, dd, mm, yyyy] = m;
+  const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+  const real = d.getDate() === Number(dd) && d.getMonth() === Number(mm) - 1 && Number(yyyy) >= 1900;
+  return real ? `${yyyy}-${mm}-${dd}` : "";
+};
+
 export const ageFrom = (iso?: string) => {
   if (!iso) return "";
   const d = new Date(iso);

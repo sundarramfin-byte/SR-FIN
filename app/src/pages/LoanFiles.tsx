@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { Fld, Modal, toNum, useToast } from "../components/ui";
+import { DateInput, Fld, Modal, toNum, useToast } from "../components/ui";
 import { CHANNELS, LOAN_TYPES } from "../lib/charges";
 import { fmtDate, inr } from "../lib/format";
 
@@ -133,7 +133,9 @@ export function LoanFileModal({ customerId, file, onClose }: {
   }
 
   const inp = (k: keyof typeof f, type = "text") => (
-    <input type={type} value={f[k]} onChange={(e) => set(k, e.target.value)} />
+    type === "date"
+      ? <DateInput value={String(f[k] ?? "")} onChange={(v) => set(k, v)} />
+      : <input type={type} value={f[k]} onChange={(e) => set(k, e.target.value)} />
   );
 
   return (
