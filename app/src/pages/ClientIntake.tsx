@@ -48,6 +48,9 @@ function Grid({ fields, value, onChange }: { fields: FieldDef[]; value: Sec; onC
   );
 }
 
+/** Proprietorship: up to 2. Pvt Ltd, Partnership (or not chosen yet): up to 4. */
+const directorLimit = (businessType?: string) => (businessType === "Proprietor" ? 2 : 4);
+
 const clean = (s: Sec) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== ""));
 const cleanList = (l: Sec[]) => l.map(clean).filter((x) => Object.keys(x).length > 0);
 
@@ -84,6 +87,22 @@ export default function ClientIntake() {
   const [error, setError] = useState<string | null>(null);
 
   const isCompany = type === "Self Employed";
+  const maxDirectors = directorLimit(companyD.companyType);
+  const directorCount = Number(companyD.noOfDirectors) || 0;
+
+  function changeCompany(next: Sec) {
+    const limit = directorLimit(next.companyType);
+    // switching to a type with a lower limit brings the number down with it
+    if (Number(next.noOfDirectors) > limit) next = { ...next, noOfDirectors: String(limit) };
+    setCompany(next);
+  }
+
+  // if the editor has hidden the number question, directors are added by hand instead
+  const countAsked = !!layout && !sectionHidden(layout, "company") && !layout.sections.company?.fields?.noOfDirectors?.hidden;
+  // entries beyond the chosen number are kept, so lowering and raising it again loses nothing
+  const shownDirectors = countAsked ? Array.from({ length: directorCount }, (_, i) => directors[i] ?? {}) : directors;
+  const setDirector = (i: number, v: Sec) =>
+    setDirectors(Array.from({ length: Math.max(directors.length, i + 1) }, (_, j) => (j === i ? v : directors[j] ?? {})));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -121,7 +140,7 @@ export default function ClientIntake() {
         existingLoans: cleanList(existingLoans),
         property: clean(property),
         coApplicants: cleanList(coApplicants),
-        directors: isCompany ? cleanList(directors) : undefined,
+        directors: isCompany ? cleanList(shownDirectors) : undefined,
         references: cleanList(references),
       });
 
@@ -189,13 +208,21 @@ export default function ClientIntake() {
   const employmentKey: SectionKey = type === "NRI" ? "nriEmployment" : "employment";
 
   // number the leading sections, skipping any that are hidden (1 = type, 2 = contact)
-  const numbered: SectionKey[] = ["applicant", "currentAddress", "permanentAddress", isCompany ? "company" : employmentKey];
+  const numbered: SectionKey[] = isCompany
+    ? ["company", "officeBusiness", "applicant", "currentAddress", "permanentAddress"]
+    : ["applicant", "currentAddress", "permanentAddress", employmentKey];
   const heading = (key: SectionKey) => (visible(key) ? `${numbered.filter(visible).indexOf(key) + 3}. ${title(key)}` : title(key));
 
   const contact = layout.sections.contact?.fields;
   const nameLabel = contact?.name?.label?.trim() || (isCompany ? "Company / Applicant Name" : "Applicant Full Name");
   const cellLabel = contact?.cell?.label?.trim() || "Mobile Contact No (10 Digits)";
   const Form = editing ? "div" : "form";
+
+  const companyQuestions = fields("company").map((f): FieldDef =>
+    f.key === "noOfDirectors"
+      ? { ...f, label: `${f.label} (max ${maxDirectors})`, type: "select", options: Array.from({ length: maxDirectors }, (_, i) => String(i + 1)) }
+      : f,
+  );
 
   return (
     <div style={editing ? undefined : { minHeight: "100vh", background: "var(--c-bg)", padding: "24px 16px" }}>
@@ -298,6 +325,21 @@ export default function ClientIntake() {
             </div>
           </Block>
 
+          {isCompany && (
+            <>
+              {shown("company") && (
+                <Block id="company" heading={heading("company")}>
+                  <Grid fields={companyQuestions} value={companyD} onChange={changeCompany} />
+                </Block>
+              )}
+              {shown("officeBusiness") && (
+                <Block id="officeBusiness" heading={heading("officeBusiness")}>
+                  <Grid fields={fields("officeBusiness")} value={officeDetails} onChange={setOffice} />
+                </Block>
+              )}
+            </>
+          )}
+
           {shown("applicant") && (
             <Block id="applicant" heading={heading("applicant")}>
               <Grid fields={fields("applicant")} value={applicant} onChange={setApplicant} />
@@ -341,16 +383,6 @@ export default function ClientIntake() {
 
           {isCompany && (
             <>
-              {shown("company") && (
-                <Block id="company" heading={heading("company")}>
-                  <Grid fields={fields("company")} value={companyD} onChange={setCompany} />
-                </Block>
-              )}
-              {shown("officeBusiness") && (
-                <Block id="officeBusiness" heading={title("officeBusiness")}>
-                  <Grid fields={fields("officeBusiness")} value={officeDetails} onChange={setOffice} />
-                </Block>
-              )}
               {shown("coEmployment") && (
                 <Block id="coEmployment" heading={title("coEmployment")}>
                   <Grid fields={fields("coEmployment")} value={coEmployment} onChange={setCoEmp} />
@@ -360,19 +392,20 @@ export default function ClientIntake() {
                 <Block
                   id="directors"
                   heading={title("directors")}
-                  action={
+                  action={!countAsked && (
                     <button type="button" className="btn secondary sm" onClick={() => setDirectors([...directors, {}])}>
                       + Add Director
                     </button>
-                  }
+                  )}
                 >
-                  {directors.map((it, i) => (
+                  {countAsked && directorCount === 0 && <p className="hint">Choose "No. of directors" in Business Details to fill their details here.</p>}
+                  {shownDirectors.map((it, i) => (
                     <div key={i} style={{ marginBottom: 14, paddingBottom: 10, borderBottom: "1px dashed var(--c-border)" }}>
                       <div className="row" style={{ marginBottom: 8 }}>
                         <h3>Director {i + 1}</h3>
-                        <button type="button" className="btn danger sm" onClick={() => setDirectors(directors.filter((_, j) => j !== i))}>Remove</button>
+                        {!countAsked && <button type="button" className="btn danger sm" onClick={() => setDirectors(directors.filter((_, j) => j !== i))}>Remove</button>}
                       </div>
-                      <Grid fields={fields("directors")} value={it} onChange={(v) => setDirectors(directors.map((x, j) => (j === i ? v : x)))} />
+                      <Grid fields={fields("directors")} value={it} onChange={(v) => setDirector(i, v)} />
                     </div>
                   ))}
                 </Block>
