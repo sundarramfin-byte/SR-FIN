@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
 import { Letterhead, SignBlock } from "../components/Letterhead";
-import { Empty, Fld, Modal, PageHead, useToast, DateInput } from "../components/ui";
+import { Empty, Fld, Modal, PageHead, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { PAYMENT_METHODS } from "../lib/charges";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
 
@@ -118,6 +118,7 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
   const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
   const setLine = (i: number, p: Partial<Line>) => setLines((l) => l.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
+  const guard = useSaveGuard();
   async function save() {
     try {
       const cleaned = lines
@@ -138,7 +139,7 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
   }
 
   return (
-    <Modal title={`New ${kind}`} onClose={onClose} footer={<button className="btn primary lg" onClick={save}>Save</button>}>
+    <Modal title={`New ${kind}`} onClose={onClose} footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(save)}>{guard.busy ? "Saving…" : "Save"}</button>}>
       <div className="grid" style={{ marginBottom: 14 }}>
         <Fld label="Date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label={isReceipt ? "Customer (Type to search)" : "Customer (optional)"}>

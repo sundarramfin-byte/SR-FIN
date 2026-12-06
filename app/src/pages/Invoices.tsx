@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
 import { Letterhead, SignBlock } from "../components/Letterhead";
-import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput } from "../components/ui";
+import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { buildInvoiceLines, GROUPS, type InvoiceLine } from "../lib/charges";
 import { fmtDate, inr, today } from "../lib/format";
 import { downloadInvoicePdf, shareInvoicePdf } from "../lib/pdf";
@@ -152,6 +152,7 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
   const subtotal = (g: string) => lines.filter((l) => l.group === g).reduce((s, l) => s + (l.amount || 0), 0);
   const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
 
+  const guard = useSaveGuard();
   async function save() {
     try {
       if (!customerId) throw new Error("Select a customer");
@@ -169,7 +170,7 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
 
   return (
     <Modal title={id ? `Edit invoice ${existing?.invoice.invoiceNo ?? ""}` : "New invoice"} onClose={onClose}
-      footer={<button className="btn primary lg" onClick={save}>Save</button>}>
+      footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(save)}>{guard.busy ? "Saving…" : "Save"}</button>}>
       <div className="grid" style={{ marginBottom: 14 }}>
         <Fld label="Customer (Type to search)">
           <CustomerCombobox

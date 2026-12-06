@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { DateInput, Fld, Modal, toNum, useToast } from "../components/ui";
+import { DateInput, Fld, Modal, toNum, useToast, useSaveGuard } from "../components/ui";
 import { CHANNELS, LOAN_TYPES } from "../lib/charges";
 import { fmtDate, inr } from "../lib/format";
 
@@ -96,6 +96,7 @@ export function LoanFileModal({ customerId, file, onClose }: {
 
   const total = (toNum(f.landCost) ?? 0) + (toNum(f.constructionCost) ?? 0);
 
+  const guard = useSaveGuard();
   async function submit() {
     try {
       const bank = banks.find((b) => b._id === f.bankId);
@@ -140,7 +141,7 @@ export function LoanFileModal({ customerId, file, onClose }: {
 
   return (
     <Modal title={file ? "Edit loan file" : "New loan file"} onClose={onClose}
-      footer={<button className="btn primary lg" onClick={submit}>Save</button>}>
+      footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(submit)}>{guard.busy ? "Saving…" : "Save"}</button>}>
       <div className="grid">
         <Fld label="DSA / Channel">
           <select value={f.channel} onChange={(e) => pick(e.target.value, f.bankId)}>

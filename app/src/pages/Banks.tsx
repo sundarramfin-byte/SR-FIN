@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
-import { Empty, Fld, Modal, PageHead, toNum, useToast } from "../components/ui";
+import { Empty, Fld, Modal, PageHead, toNum, useToast, useSaveGuard } from "../components/ui";
 
 type Bank = Doc<"banks">;
 
@@ -75,6 +75,7 @@ function BankModal({ bank, onClose }: { bank?: Bank; onClose: () => void }) {
   const text = (k: "name" | "sundarRamCode" | "thawaCode" | "drtCode" | "andromedaCode" | "payoutPercent", type = "text") => (
     <input type={type} value={f[k]} onChange={(e) => set(k, e.target.value)} />
   );
+  const guard = useSaveGuard();
   async function submit() {
     try {
       await save({
@@ -87,7 +88,7 @@ function BankModal({ bank, onClose }: { bank?: Bank; onClose: () => void }) {
     } catch (e) { toast.err(e); }
   }
   return (
-    <Modal title={bank ? "Edit bank" : "Add bank"} onClose={onClose} footer={<button className="btn primary lg" onClick={submit}>Save</button>}>
+    <Modal title={bank ? "Edit bank" : "Add bank"} onClose={onClose} footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(submit)}>{guard.busy ? "Saving…" : "Save"}</button>}>
       <div className="grid">
         <Fld label="Bank name">{text("name")}</Fld>
         <Fld label="SUNDAR RAM FIN code">{text("sundarRamCode")}</Fld>

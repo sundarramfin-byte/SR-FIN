@@ -5,7 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { LoanFileCombobox } from "../components/CustomerCombobox";
 import { Letterhead } from "../components/Letterhead";
-import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput } from "../components/ui";
+import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
 import { LOAN_TYPES } from "../lib/charges";
 import { CHANNELS, codeFor, PAYOUT_BANKS, THAWA_ADDRESS, THAWA_NAME } from "../lib/payoutBank";
@@ -223,6 +223,7 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
   const setOv = (k: OvKey, v: string) => setOvText((o) => ({ ...o, [k]: v }));
   const clearOv = (k: OvKey) => setOvText((o) => { const n = { ...o }; delete n[k]; return n; });
 
+  const guard = useSaveGuard();
   async function save() {
     try {
       const selectedBank = banks.find((b) => b._id === selectedBankId);
@@ -273,7 +274,7 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
     <Modal
       title={channel === "THAWA" ? "New Thawa Payout Invoice" : "New Direct Bank Payout Invoice"}
       onClose={onClose}
-      footer={<button className="btn primary lg" onClick={save}>Save Invoice</button>}
+      footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(save)}>{guard.busy ? "Saving…" : "Save Invoice"}</button>}
     >
       <div style={{ marginBottom: 16 }}>
         <span className="lbl" style={{ display: "block", marginBottom: 6 }}>Invoice Option:</span>

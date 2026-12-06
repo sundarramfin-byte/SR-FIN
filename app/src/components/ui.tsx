@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { errMsg, isoToTyped, maskDate, typedToIso } from "../lib/format";
 
 /* ---------------- toasts ---------------- */
@@ -144,4 +144,17 @@ export function StatusStepper({ status, onSet }: { status: string; onSet?: (s: s
       {cancelled && <span className="badge Cancelled" style={{ marginLeft: 10 }}>Cancelled</span>}
     </div>
   );
+}
+
+/** Stops a Save button from running twice when it is clicked again before the first save has finished. */
+export function useSaveGuard() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<unknown> | unknown) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try { await fn(); } finally { running.current = false; setBusy(false); }
+  };
+  return { busy, run };
 }
