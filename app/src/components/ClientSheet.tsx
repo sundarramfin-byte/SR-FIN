@@ -1,4 +1,5 @@
 import { Modal } from "./ui";
+import { Letterhead } from "./Letterhead";
 import { ageFrom } from "../lib/format";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -9,8 +10,10 @@ const money = (v?: string | number) => {
   const n = Number(v);
   return v === undefined || v === "" || isNaN(n) ? "" : `₹ ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
-/** 04-02-1969 -> 4/2/1969 */
+/** 1969-02-04 or 04-02-1969 -> 4/2/1969 */
 const dob = (v?: string) => {
+  const iso = (v ?? "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (iso) return `${Number(iso[3])}/${Number(iso[2])}/${iso[1]}`;
   const m = (v ?? "").match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
   return m ? `${Number(m[1])}/${Number(m[2])}/${m[3]}` : v ?? "";
 };
@@ -65,6 +68,7 @@ export default function ClientSheet({ onClose, name, cell, type, applicant, curr
       actions={<button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>}>
       <div className="print-area">
         <div className="doc client-sheet">
+          <Letterhead />
           <table className="cs head">
             <tbody>
               <tr><td className="lb">DSA NAME</td><td className="vl">{s?.companyName ?? "SUNDAR RAM FIN CONSULTANCY PVT LTD"}</td></tr>
