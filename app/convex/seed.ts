@@ -1,7 +1,7 @@
 import { mutation } from "./_generated/server";
 
 const PRODUCTS =
-  "Home Loan (New & Old), Mortgage Loan, Plot Loan, Foreign Edu Loan, Auction Property Purchase Loan, Business Loan, Recovery Prop Sales (DRT), Commercial Building, Land";
+  "Home Loan (New & Old), Mortgage Loan, Plot Loan, Foreign Edu Loan, Auction Property Purchase Loan, Business Loan, Recovery Prop Sales (DRT), Commercial Land";
 
 // [name, sundarRamCode, thawaCode]  (spelling corrected from the Excel sheet)
 const BANKS: [string, string?, string?][] = [

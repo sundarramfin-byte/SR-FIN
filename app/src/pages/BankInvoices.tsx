@@ -437,9 +437,21 @@ function Preview({ b, onClose }: { b: NonNullable<ReturnType<typeof useQuery<typ
   const ch = (b.channel ?? "Direct Bank") as Channel;
   const pb = PAYOUT_BANKS[ch] ?? PAYOUT_BANKS["Direct Bank"];
   const signer = ch === "THAWA" ? THAWA_NAME : (s?.companyName ?? "SUNDAR RAM FIN CONSULTANCY [P] LTD");
+  const [eSign, setESign] = useState(true);
+  const noSignature = s !== undefined && (!s?.eSignature || s.eSignEnabled === false);
+  const stamp = eSign && !noSignature && s?.eSignature ? s.eSignature : null;
 
   return (
-    <Modal title={`${b.invoiceNo} (${b.channel ?? "Direct Bank"})`} onClose={onClose} actions={<button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>}>
+    <Modal title={`${b.invoiceNo} (${b.channel ?? "Direct Bank"})`} onClose={onClose} actions={
+      <>
+        <button type="button" className={`btn sm ${eSign ? "primary" : "secondary"}`} aria-pressed={eSign} onClick={() => setESign(true)}>🖋️ e-Sign</button>
+        <button type="button" className={`btn sm ${eSign ? "secondary" : "primary"}`} aria-pressed={!eSign} onClick={() => setESign(false)}>📝 Blank (pen sign)</button>
+        <button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>
+      </>
+    }>
+      {eSign && noSignature && (
+        <div className="banner no-print">No e-signature is switched on. Add or enable it in Settings → Digital Signature.</div>
+      )}
       <div className="print-area">
         <div className="doc">
           <Letterhead title="LOAN SANCTION & DISBURSEMENT REPORT" />
@@ -488,7 +500,13 @@ function Preview({ b, onClose }: { b: NonNullable<ReturnType<typeof useQuery<typ
             <div />
             <div style={{ textAlign: "right" }}>
               <div>{signer}</div>
-              <div style={{ marginTop: 32 }}>AUTHORIZED SIGNATORY</div>
+              {stamp ? (
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", margin: "6px 0 2px" }}>
+                  <img src={stamp} alt="Director e-Signature" style={{ maxHeight: 48, maxWidth: 160, objectFit: "contain", display: "block" }} />
+                  <span style={{ fontSize: "8.5px", color: "var(--green-primary, #205448)", letterSpacing: "0.5px", fontWeight: 700 }}>✓ DIGITALLY SIGNED</span>
+                </div>
+              ) : <div style={{ height: 56 }} />}
+              <div>AUTHORIZED SIGNATORY</div>
               <div>[ {s?.directorName ?? "B.S. KANNAN"} ]</div>
             </div>
           </div>

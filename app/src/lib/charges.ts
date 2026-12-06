@@ -62,7 +62,7 @@ export const PAYMENT_METHODS = ["GPay", "PhonePe", "NEFT", "Cash", "Cheque", "Cu
 export const LOAN_TYPES = [
   "Home Loan", "Mortgage Loan", "Plot Loan", "Foreign Education Loan",
   "Auction Property Purchase Loan", "Business Loan", "Recovery Property Sales (DRT)",
-  "Commercial Building", "Land",
+  "Commercial Land",
 ];
 export const CHANNELS = ["SUNDAR RAM FIN", "THAWA", "ANDRO MEDA"];
 export const REFERRERS = ["Broker", "sulaka.com", "Website", "Connector"];
