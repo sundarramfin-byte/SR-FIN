@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { Modal } from "./ui";
 import { Letterhead } from "./Letterhead";
 import { ageFrom } from "../lib/format";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { companyFields, coEmploymentFields, directorFields, officeBusinessFields } from "../lib/formConfig";
+import type { FieldDef } from "../lib/formConfig";
+import { THAWA_NAME } from "../lib/payoutBank";
 
 type Sec = Record<string, string>;
 
@@ -40,15 +44,32 @@ function Block({ rows }: { rows: Row[] }) {
 }
 
 /** "Client Information Sheet" – the printed application summary. Fills from the form as it stands on screen. */
-export default function ClientSheet({ onClose, name, cell, type, applicant, currentAddress, permanentAddress, employment, coApplicants, references, loanRequirement, existingLoans, dsaCode }: {
+export default function ClientSheet({ onClose, name, cell, company, applicant, currentAddress, permanentAddress, employment, coApplicants, references, loanRequirement, existingLoans, companyD, officeDetails, coEmployment, directors, loanFiles }: {
   onClose: () => void;
   srNo?: string;
-  name: string; cell: string; type: string;
+  name: string; cell: string; type: string; company: boolean;
   applicant: Sec; currentAddress: Sec; permanentAddress: Sec; employment: Sec;
   coApplicants: Sec[]; references: Sec[]; loanRequirement: Sec; existingLoans: Sec[];
-  dsaCode?: string;
+  companyD: Sec; officeDetails: Sec; coEmployment: Sec; directors: Sec[];
+  loanFiles: { _id: string; channel: string; bankName?: string; fileNo?: string; dsaCode?: string }[];
 }) {
   const s = useQuery(api.settings.get);
+  // DSA name and code follow the loan file (channel + bank) chosen here, and can still be typed over
+  const dsaFor = (f?: { channel: string }) =>
+    f?.channel === "THAWA" ? THAWA_NAME : f?.channel === "ANDRO MEDA" ? "ANDRO MEDA" : s?.companyName ?? "SUNDAR RAM FIN CONSULTANCY PVT LTD";
+  const [fileId, setFileId] = useState(loanFiles.find((l) => l.dsaCode)?._id ?? loanFiles[0]?._id ?? "");
+  const file = loanFiles.find((l) => l._id === fileId);
+  const [dsaNameEdit, setDsaNameEdit] = useState<string | null>(null);
+  const [dsaCodeEdit, setDsaCodeEdit] = useState<string | null>(null);
+  const dsaName = dsaNameEdit ?? dsaFor(file);
+  const dsaCode = dsaCodeEdit ?? file?.dsaCode ?? "";
+  const pick = (id: string) => { setFileId(id); setDsaNameEdit(null); setDsaCodeEdit(null); };
+  const generic = (fields: FieldDef[], data: Sec): Row[] =>
+    fields.filter((f) => data[f.key]).map((f): Row => [
+      null, f.label,
+      f.type === "date" ? dob(data[f.key]) : f.type === "number" && /income|cost/i.test(f.key) ? money(data[f.key]) : data[f.key],
+    ]);
+  const hasRows = (r: Row[]) => r.length > 0;
   const co = coApplicants[0] ?? {};
   const r1 = references[0] ?? {};
   const r2 = references[1] ?? {};
@@ -66,13 +87,30 @@ export default function ClientSheet({ onClose, name, cell, type, applicant, curr
   return (
     <Modal title="Client information sheet" onClose={onClose}
       actions={<button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>}>
+      <div className="no-print" style={{ padding: "14px 20px", display: "flex", gap: 12, flexWrap: "wrap", background: "#fff", borderBottom: "1px solid var(--border)" }}>
+        <label className="f" style={{ flex: "1 1 240px" }}>
+          <span className="lbl">DSA / loan file</span>
+          <select value={fileId} onChange={(e) => pick(e.target.value)}>
+            {loanFiles.length === 0 && <option value="">No loan file yet</option>}
+            {loanFiles.map((l) => <option key={l._id} value={l._id}>{[l.channel, l.bankName, l.fileNo].filter(Boolean).join(" – ")}</option>)}
+          </select>
+        </label>
+        <label className="f" style={{ flex: "1 1 240px" }}>
+          <span className="lbl">DSA name</span>
+          <input value={dsaName} onChange={(e) => setDsaNameEdit(e.target.value)} />
+        </label>
+        <label className="f" style={{ flex: "1 1 200px" }}>
+          <span className="lbl">DSA code</span>
+          <input value={dsaCode} onChange={(e) => setDsaCodeEdit(e.target.value)} />
+        </label>
+      </div>
       <div className="print-area">
         <div className="doc client-sheet">
           <Letterhead />
           <table className="cs head">
             <tbody>
-              <tr><td className="lb">DSA NAME</td><td className="vl">{s?.companyName ?? "SUNDAR RAM FIN CONSULTANCY PVT LTD"}</td></tr>
-              <tr><td className="lb">DSA CODE</td><td className="vl">{dsaCode ?? ""}</td></tr>
+              <tr><td className="lb">DSA NAME</td><td className="vl">{dsaName}</td></tr>
+              <tr><td className="lb">DSA CODE</td><td className="vl">{dsaCode}</td></tr>
             </tbody>
           </table>
           <div className="cs-title">Client Information Sheet</div>
@@ -107,7 +145,7 @@ export default function ClientSheet({ onClose, name, cell, type, applicant, curr
             ["19", "PERMANENT ADDRESS PROOF", permanentAddress.proof],
             ["20", "PERMANENT ADDRESS", join(address(permanentAddress), permanentAddress.pin)],
           ]} />
-          {type !== "Self Employed" && (
+          {!company && (
             <Block rows={[
               ["21", "OFFICE NAME", employment.officeName],
               ["22", "CURRENT ADDRESS", employment.officeAddress],
@@ -116,6 +154,16 @@ export default function ClientSheet({ onClose, name, cell, type, applicant, curr
               ["23", "TOTAL YEARS IN CURRENT JOB", years(employment.yearsInJob)],
               ["24", "TOTAL EXPERIENCE", years(employment.totalExperience)],
             ]} />
+          )}
+          {company && (
+            <>
+              {hasRows(generic(companyFields, companyD)) && <Block rows={[[null, "BUSINESS DETAILS"], ...generic(companyFields, companyD)]} />}
+              {hasRows(generic(officeBusinessFields, officeDetails)) && <Block rows={[[null, "OFFICE / BUSINESS DETAILS"], ...generic(officeBusinessFields, officeDetails)]} />}
+              {hasRows(generic(coEmploymentFields, coEmployment)) && <Block rows={[[null, "CO-APPLICANT EMPLOYMENT / BUSINESS"], ...generic(coEmploymentFields, coEmployment)]} />}
+              {directors.map((d, i) => hasRows(generic(directorFields, d)) && (
+                <Block key={i} rows={[[null, `DIRECTOR ${i + 1}`], ...generic(directorFields, d)]} />
+              ))}
+            </>
           )}
           <Block rows={[
             ["25", "CO-APPLICANT NAME", co.name],

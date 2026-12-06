@@ -198,7 +198,7 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
       <PageHead title={embedded ? "Application details" : isNew ? (company ? "New Self Employed customer" : "New customer") : name}>
         {!embedded && !isNew && data && <><span className="hint">{data.customer.srNo}</span><Badge v={data.customer.status} /></>}
         {!embedded && <button className="btn ghost" onClick={() => nav("/customers")}>← Back to list</button>}
-        {!company && <button className="btn secondary md" onClick={() => setSheet(true)}>🖨 Print client sheet</button>}
+        <button className="btn secondary md" onClick={() => setSheet(true)}>🖨 Print client sheet</button>
         <button className="btn lg" disabled={saving} onClick={save}>{saving ? "Saving…" : isNew ? "Submit" : "Save changes"}</button>
       </PageHead>
 
@@ -305,11 +305,12 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
       {sheet && (
         <ClientSheet
           onClose={() => setSheet(false)}
-          srNo={data?.customer.srNo} name={name} cell={cell} type={type}
+          srNo={data?.customer.srNo} name={name} cell={cell} type={type} company={company}
+          companyD={companyD} officeDetails={officeDetails} coEmployment={coEmployment} directors={directors}
           applicant={applicant} currentAddress={currentAddress} permanentAddress={permanentAddress}
           employment={employment} coApplicants={coApplicants} references={references}
           loanRequirement={loanRequirement} existingLoans={existingLoans}
-          dsaCode={data?.loanFiles.find((l) => l.dsaCode)?.dsaCode}
+          loanFiles={data?.loanFiles ?? []}
         />
       )}
 
