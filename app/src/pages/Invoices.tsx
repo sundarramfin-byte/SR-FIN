@@ -14,6 +14,7 @@ export default function Invoices() {
   const [editing, setEditing] = useState<Id<"invoices"> | "new" | null>(null);
   const [preview, setPreview] = useState<{ id: Id<"invoices">; mode: "company" | "customer" } | null>(null);
   const setStatus = useMutation(api.invoices.setStatus);
+  const remove = useMutation(api.invoices.remove);
   const toast = useToast();
 
   return (
@@ -67,7 +68,8 @@ export default function Invoices() {
                   )}{" "}
                   {i.status !== "Cancelled" && i.status !== "Paid" && (
                     <button className="btn danger sm" onClick={() => confirm("Cancel this invoice? The number is kept.") && setStatus({ id: i._id, status: "Cancelled" }).catch(toast.err)}>Cancel</button>
-                  )}
+                  )}{" "}
+                  <button className="btn danger sm" onClick={() => confirm(`DELETE invoice ${i.invoiceNo} permanently? This cannot be undone.`) && remove({ id: i._id }).then(() => toast.ok("Invoice deleted")).catch(toast.err)}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -167,7 +169,7 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
 
   return (
     <Modal title={id ? `Edit invoice ${existing?.invoice.invoiceNo ?? ""}` : "New invoice"} onClose={onClose}
-      actions={<button className="btn secondary sm" onClick={save}>Save</button>}>
+      footer={<button className="btn primary lg" onClick={save}>Save</button>}>
       <div className="grid" style={{ marginBottom: 14 }}>
         <Fld label="Customer (Type to search)">
           <CustomerCombobox

@@ -47,3 +47,13 @@ export const cancel = mutation({
     await audit(ctx, "cancel", "voucher", id, r.voucherNo);
   },
 });
+
+export const remove = mutation({
+  args: { id: v.id("vouchers") },
+  handler: async (ctx, { id }) => {
+    const r = await ctx.db.get(id);
+    if (!r) throw new Error("Voucher not found");
+    await ctx.db.delete(id);
+    await audit(ctx, "delete", "voucher", id, r.voucherNo);
+  },
+});

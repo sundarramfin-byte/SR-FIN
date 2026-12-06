@@ -7,6 +7,7 @@ import { LoanFileCombobox } from "../components/CustomerCombobox";
 import { Letterhead } from "../components/Letterhead";
 import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput } from "../components/ui";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
+import { LOAN_TYPES } from "../lib/charges";
 import { CHANNELS, codeFor, PAYOUT_BANKS, THAWA_ADDRESS, THAWA_NAME } from "../lib/payoutBank";
 import type { Channel } from "../lib/payoutBank";
 
@@ -15,6 +16,10 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Same maths as the server (convex/bankInvoices.ts) – shown live while typing. */
 type OvKey = "payout" | "total" | "gst" | "tds" | "net";
+const DSA_NAMES = ["B.S. KANNAN", "SUNDAR RAM FIN CONSULTANCY"];
+const THAWA_BRANCH_CODE = "CH - VCY -- SPH - 0224";
+const THAWA_MEMBERSHIP_NO = "728";
+
 function calc(disb: number, pct: number, insPayout: number, gst: Gst, ov: Partial<Record<OvKey, number>> = {}) {
   const payout = ov.payout ?? r2((disb * pct) / 100);
   const total = ov.total ?? r2(payout + insPayout);
@@ -26,6 +31,7 @@ function calc(disb: number, pct: number, insPayout: number, gst: Gst, ov: Partia
 export default function BankInvoices() {
   const list = useQuery(api.bankInvoices.list);
   const setStatus = useMutation(api.bankInvoices.setStatus);
+  const remove = useMutation(api.bankInvoices.remove);
   const [editing, setEditing] = useState<Channel | null>(null);
   const [activeTab, setActiveTab] = useState<"All" | Channel>("All");
   const [view, setView] = useState<NonNullable<typeof list>[number] | null>(null);
@@ -98,7 +104,8 @@ export default function BankInvoices() {
                   <button className="btn secondary sm" onClick={() => setView(b)}>View / Print</button>{" "}
                   <button className="btn sm" onClick={() => setStatus({ id: b._id, status: b.status === "Raised" ? "Received" : "Raised" }).catch(toast.err)}>
                     {b.status === "Raised" ? "Mark received" : "Reopen"}
-                  </button>
+                  </button>{" "}
+                  <button className="btn danger sm" onClick={() => confirm(`DELETE invoice ${b.invoiceNo} permanently? This cannot be undone.`) && remove({ id: b._id }).then(() => toast.ok("Invoice deleted")).catch(toast.err)}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -141,6 +148,10 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
   const [dsaCode, setDsaCode] = useState("");
   const [clusterName, setCluster] = useState("Ram");
   const [region, setRegion] = useState("CHENNAI");
+  const [branch, setBranch] = useState("CHENNAI");
+  const [branchCode, setBranchCode] = useState(THAWA_BRANCH_CODE);
+  const [partner, setPartner] = useState("Yes");
+  const [membershipNo, setMembershipNo] = useState(THAWA_MEMBERSHIP_NO);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
 
   function defaultTo(ch: Channel) {
@@ -230,6 +241,10 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
         dsaCode: dsaCode || undefined,
         clusterName: clusterName || undefined,
         region: region || undefined,
+        branch: channel === "THAWA" ? branch || undefined : undefined,
+        branchCode: channel === "THAWA" ? branchCode || undefined : undefined,
+        businessPartner: channel === "THAWA" ? partner : undefined,
+        membershipNo: channel === "THAWA" ? membershipNo || undefined : undefined,
         toEntity: toEntity || defaultTo(channel) || "Bank",
         toAddress: toAddress || undefined,
         loanFileId: (fileId || undefined) as Id<"loanFiles"> | undefined,
@@ -258,7 +273,7 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
     <Modal
       title={channel === "THAWA" ? "New Thawa Payout Invoice" : "New Direct Bank Payout Invoice"}
       onClose={onClose}
-      actions={<button className="btn secondary sm" onClick={save}>Save Invoice</button>}
+      footer={<button className="btn primary lg" onClick={save}>Save Invoice</button>}
     >
       <div style={{ marginBottom: 16 }}>
         <span className="lbl" style={{ display: "block", marginBottom: 6 }}>Invoice Option:</span>
@@ -296,16 +311,39 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
 
         <Fld label="Invoice date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label="Business month (YYYY-MM)"><input type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></Fld>
-        <Fld label="DSA name"><input value={dsaName} onChange={(e) => { setDsaName(e.target.value); mark("dsaName"); }} /></Fld>
+        <Fld label="DSA name">
+          <select value={dsaName} onChange={(e) => { setDsaName(e.target.value); mark("dsaName"); }}>
+            <option value="">—</option>
+            {DSA_NAMES.map((n) => <option key={n}>{n}</option>)}
+            {dsaName && !DSA_NAMES.includes(dsaName) && <option>{dsaName}</option>}
+          </select>
+        </Fld>
         <Fld label="Contact no"><input value={contactNo} onChange={(e) => { setContact(e.target.value); mark("contactNo"); }} /></Fld>
         <Fld label="Email ID"><input value={email} onChange={(e) => { setEmail(e.target.value); mark("email"); }} /></Fld>
         <Fld label="Channel DSA code (auto from bank)"><input value={dsaCode} onChange={(e) => { setDsaCode(e.target.value); mark("dsaCode"); }} /></Fld>
         <Fld label="Cluster name"><input value={clusterName} onChange={(e) => { setCluster(e.target.value); mark("clusterName"); }} /></Fld>
         <Fld label="Region name / place"><input value={region} onChange={(e) => setRegion(e.target.value)} /></Fld>
+        {channel === "THAWA" && (
+          <>
+            <Fld label="Branch name"><input value={branch} onChange={(e) => setBranch(e.target.value)} /></Fld>
+            <Fld label="Branch code"><input value={branchCode} onChange={(e) => setBranchCode(e.target.value)} /></Fld>
+            <Fld label="Are you a Business Partner?">
+              <select value={partner} onChange={(e) => setPartner(e.target.value)}>
+                <option>Yes</option><option>No</option>
+              </select>
+            </Fld>
+            <Fld label="If No, mention your Thawa membership number"><input value={membershipNo} onChange={(e) => setMembershipNo(e.target.value)} /></Fld>
+          </>
+        )}
         <Fld label="Billed To"><input value={toEntity} onChange={(e) => setTo(e.target.value)} /></Fld>
         <Fld label="Recipient Address" wide><input value={toAddress} onChange={(e) => setAddr(e.target.value)} /></Fld>
         <Fld label="Name of the Borrower"><input value={borrower} onChange={(e) => setBorrower(e.target.value)} /></Fld>
-        <Fld label="Product"><input value={product} onChange={(e) => setProduct(e.target.value)} /></Fld>
+        <Fld label="Product / Loan type">
+          <select value={product} onChange={(e) => setProduct(e.target.value)}>
+            {LOAN_TYPES.map((t) => <option key={t}>{t}</option>)}
+            {product && !LOAN_TYPES.includes(product) && <option>{product}</option>}
+          </select>
+        </Fld>
         <Fld label="Disbursal date"><DateInput value={disbDate} onChange={setDisbDate} /></Fld>
         <Fld label="Disbursal amount ₹"><input type="number" value={disb} onChange={(e) => setDisb(e.target.value)} /></Fld>
         <Fld label="Payout %"><input type="number" step="0.01" value={pct} onChange={(e) => setPct(e.target.value)} /></Fld>
@@ -407,6 +445,7 @@ function Preview({ b, onClose }: { b: NonNullable<ReturnType<typeof useQuery<typ
           <Letterhead title="LOAN SANCTION & DISBURSEMENT REPORT" />
           <table>
             <tbody>
+              {row("To", `${b.toEntity} ${b.toAddress ?? ""}`)}
               {row("INVOICE NO", b.invoiceNo)}
               {row("INVOICE DATE", fmtDate(b.date))}
               {row("BUSINESS FOR THE MONTH OF", b.month)}
@@ -417,7 +456,10 @@ function Preview({ b, onClose }: { b: NonNullable<ReturnType<typeof useQuery<typ
               {row("CHANNEL DSA CODE", b.dsaCode ?? "")}
               {row("CLUSTER NAME", b.clusterName ?? "")}
               {row("REGION NAME / PLACE", b.region ?? "CHENNAI")}
-              {row("To", `${b.toEntity} ${b.toAddress ?? ""}`)}
+              {ch === "THAWA" && row("BRANCH NAME", b.branch)}
+              {ch === "THAWA" && row("BRANCH CODE", b.branchCode)}
+              {ch === "THAWA" && row("ARE YOU A BUSINESS PARTNER", b.businessPartner)}
+              {ch === "THAWA" && row("IF NO, MENTION YOUR THAWA MEMBERSHIP NUMBER", b.membershipNo)}
               {row("NAME OF THE BORROWER", b.borrower)}
               {row("PRODUCT", b.product)}
               {row("DISBURSAL DATE", fmtDate(b.disbursalDate))}

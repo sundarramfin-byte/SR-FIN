@@ -258,7 +258,7 @@ export default function Settings() {
   return (
     <>
       <PageHead title="Settings">
-        <button className="btn" onClick={() => save(f).then(() => toast.ok("Settings saved")).catch(toast.err)}>Save settings</button>
+        <button className="btn lg" onClick={() => save(f).then(() => toast.ok("Settings saved")).catch(toast.err)}>Save settings</button>
       </PageHead>
       <div className="card">
         <h2 style={{ marginBottom: 12 }}>Company profile (printed on every document)</h2>

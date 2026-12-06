@@ -30,11 +30,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 /* ---------------- modal ---------------- */
-export function Modal({ title, onClose, children, actions }: {
+export function Modal({ title, onClose, children, actions, footer }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  footer?: ReactNode;
 }) {
   return createPortal(
     <div className="overlay no-print-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -47,6 +48,7 @@ export function Modal({ title, onClose, children, actions }: {
           </div>
         </div>
         <div className="modal-body">{children}</div>
+        {footer && <div className="modal-foot no-print">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -129,7 +131,8 @@ export function StatusStepper({ status, onSet }: { status: string; onSet?: (s: s
   return (
     <div className={"stepper" + (cancelled ? " is-cancelled" : "")} role="list" aria-label={`Stage: ${status}`}>
       {STAGES.map((s, i) => {
-        const state = cancelled ? "off" : i < cur ? "done" : i === cur ? "now" : "todo";
+        const last = i === STAGES.length - 1;
+        const state = cancelled ? "off" : i < cur || (i === cur && last) ? "done" : i === cur ? "now" : "todo";
         return (
           <button key={s} type="button" role="listitem" className={"step " + state} disabled={!onSet}
             title={onSet ? `Set stage to ${s}` : s} onClick={() => onSet?.(s)}>

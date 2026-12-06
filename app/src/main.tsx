@@ -5,6 +5,9 @@ import { ConvexProvider, ConvexReactClient } from "convex/react";
 import App from "./App";
 import { ToastProvider } from "./components/ui";
 import "./styles.css";
+import { installUppercase } from "./lib/uppercase";
+
+installUppercase();
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 

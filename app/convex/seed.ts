@@ -1,7 +1,7 @@
 import { mutation } from "./_generated/server";
 
 const PRODUCTS =
-  "Home Loan (New & Old), Mortgage Loan, Plot Loan, Foreign Edu Loan, Auction Property Purchase Loan, Business Loan, Recovery Prop Sales (DRT)";
+  "Home Loan (New & Old), Mortgage Loan, Plot Loan, Foreign Edu Loan, Auction Property Purchase Loan, Business Loan, Recovery Prop Sales (DRT), Commercial Building, Land";
 
 // [name, sundarRamCode, thawaCode]  (spelling corrected from the Excel sheet)
 const BANKS: [string, string?, string?][] = [
@@ -48,11 +48,11 @@ const EXPENSES: [string, string?][] = [
   ["Sale Deed Expenses"], ["Stamp paper"], ["Construction Cost"], ["Construction Fees Charges"],
   ["MOTD Fees Charges"], ["Bank Manager Charges"], ["Stamp paper GST Charges"],
   ["Sub-Registrar office Expenses"],
-  ["Petrol (Two wheeler)", "Vehicle"], ["Two wheeler Insurance", "Vehicle"], ["Car Insurance", "Vehicle"],
+  ["Petrol (Two wheeler)", "Vehicle"], ["Car Fuel", "Vehicle"], ["Two wheeler Insurance", "Vehicle"], ["Car Insurance", "Vehicle"],
   ["Two wheeler Service Charges", "Vehicle"], ["Car Service Charges", "Vehicle"],
   ["Train Fare", "Travelling"], ["Bus Fare", "Travelling"], ["Metro Fare / Pass", "Travelling"],
   ["Rapido Fare", "Travelling"], ["Air Ticket", "Travelling"],
-  ["Hotel / Lodge", "Hotel Expenses"], ["Driver Charges", "Hotel Expenses"],
+  ["Hotel", "Hotel Expenses"], ["Lodge", "Hotel Expenses"], ["Driver Charges", "Hotel Expenses"],
   ["Tea", "Food"], ["Coffee", "Food"], ["Lunch", "Food"], ["Tiffin", "Food"],
 ];
 
@@ -100,6 +100,13 @@ export const run = mutation({
       for (const [name, group] of EXPENSES) await ctx.db.insert("expenseHeads", { name, group, kind: "expense" });
       heads = CHARGES.length + EXPENSES.length;
     }
+    // heads added later (e.g. Hotel, Lodge, Car Fuel): add any that are missing; "Hotel / Lodge" was split in two
+    const existing = await ctx.db.query("expenseHeads").collect();
+    const names = new Set(existing.map((h) => h.name));
+    for (const [name, group] of EXPENSES) {
+      if (!names.has(name)) { await ctx.db.insert("expenseHeads", { name, group, kind: "expense" }); heads++; }
+    }
+    for (const h of existing) if (h.name === "Hotel / Lodge") await ctx.db.delete(h._id);
     return { banksAdded: banks, expenseHeadsAdded: heads };
   },
 });

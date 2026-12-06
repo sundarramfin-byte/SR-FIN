@@ -56,7 +56,7 @@ export default function FormEditor() {
         >
           Restore original
         </button>
-        <button type="button" className="btn" disabled={!dirty || saving} onClick={submit}>{saving ? "Saving…" : "Save form"}</button>
+        <button type="button" className="btn lg" disabled={!dirty || saving} onClick={submit}>{saving ? "Saving…" : "Save form"}</button>
       </div>
       <p className="hint" style={{ marginBottom: 14 }}>
         This is the form your clients see. Press ✎ Edit on any section to change it, then Save form.

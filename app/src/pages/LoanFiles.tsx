@@ -45,7 +45,7 @@ export default function LoanFiles({ customerId }: { customerId: Id<"customers"> 
         </table>
         {files?.length === 0 && <div className="empty">No loan files yet.</div>}
       </div>
-      <button className="btn" onClick={() => setEditing("new")}>+ Add loan file</button>
+      <button className="btn md" onClick={() => setEditing("new")}>+ Add loan file</button>
       {editing && (
         <LoanFileModal customerId={customerId} file={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />
       )}
@@ -140,7 +140,7 @@ export function LoanFileModal({ customerId, file, onClose }: {
 
   return (
     <Modal title={file ? "Edit loan file" : "New loan file"} onClose={onClose}
-      actions={<button className="btn secondary sm" onClick={submit}>Save</button>}>
+      footer={<button className="btn primary lg" onClick={submit}>Save</button>}>
       <div className="grid">
         <Fld label="DSA / Channel">
           <select value={f.channel} onChange={(e) => pick(e.target.value, f.bankId)}>

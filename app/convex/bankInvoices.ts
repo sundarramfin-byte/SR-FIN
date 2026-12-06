@@ -16,6 +16,10 @@ const fields = {
   dsaCode: v.optional(v.string()),
   clusterName: v.optional(v.string()),
   region: v.optional(v.string()),
+  branch: v.optional(v.string()),
+  branchCode: v.optional(v.string()),
+  businessPartner: v.optional(v.string()),
+  membershipNo: v.optional(v.string()),
   toEntity: v.string(),
   toAddress: v.optional(v.string()),
   loanFileId: v.optional(v.id("loanFiles")),
@@ -100,5 +104,15 @@ export const setStatus = mutation({
   handler: async (ctx, { id, status }) => {
     await ctx.db.patch(id, { status });
     await audit(ctx, "status", "bankInvoice", id, status);
+  },
+});
+
+export const remove = mutation({
+  args: { id: v.id("bankInvoices") },
+  handler: async (ctx, { id }) => {
+    const b = await ctx.db.get(id);
+    if (!b) throw new Error("Invoice not found");
+    await ctx.db.delete(id);
+    await audit(ctx, "delete", "bankInvoice", id, b.invoiceNo);
   },
 });

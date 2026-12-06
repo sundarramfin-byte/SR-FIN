@@ -40,7 +40,7 @@ export default function Banks() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <button className="btn" onClick={() => setEditing("new")}>+ Add bank</button>
+        <button className="btn md" onClick={() => setEditing("new")}>+ Add bank</button>
       </PageHead>
       <div className="table-wrap">
         <table className="t">
@@ -87,7 +87,7 @@ function BankModal({ bank, onClose }: { bank?: Bank; onClose: () => void }) {
     } catch (e) { toast.err(e); }
   }
   return (
-    <Modal title={bank ? "Edit bank" : "Add bank"} onClose={onClose} actions={<button className="btn secondary sm" onClick={submit}>Save</button>}>
+    <Modal title={bank ? "Edit bank" : "Add bank"} onClose={onClose} footer={<button className="btn primary lg" onClick={submit}>Save</button>}>
       <div className="grid">
         <Fld label="Bank name">{text("name")}</Fld>
         <Fld label="SUNDAR RAM FIN code">{text("sundarRamCode")}</Fld>

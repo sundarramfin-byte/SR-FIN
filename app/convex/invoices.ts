@@ -108,3 +108,16 @@ export const setStatus = mutation({
     await audit(ctx, "status", "invoice", id, `${inv.invoiceNo} → ${status}`);
   },
 });
+
+/** Permanently deletes an invoice. Receipts that pointed at it are kept but detached from it. */
+export const remove = mutation({
+  args: { id: v.id("invoices") },
+  handler: async (ctx, { id }) => {
+    const inv = await ctx.db.get(id);
+    if (!inv) throw new Error("Invoice not found");
+    const receipts = await ctx.db.query("receipts").withIndex("by_customer", (q) => q.eq("customerId", inv.customerId)).collect();
+    for (const r of receipts) if (r.invoiceId === id) await ctx.db.patch(r._id, { invoiceId: undefined });
+    await ctx.db.delete(id);
+    await audit(ctx, "delete", "invoice", id, inv.invoiceNo);
+  },
+});

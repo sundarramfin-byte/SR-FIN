@@ -16,6 +16,10 @@ function Grid({ fields, value, onChange }: { fields: FieldDef[]; value: Sec; onC
     const next = { ...value, [k]: val };
     if (k === "dob") next.age = ageFrom(val);
     if (k === "incorporationDate") next.yearsInBusiness = ageFrom(val);
+    if (k === "aadhaar") next.aadhaar = (val.replace(/\D/g, "").slice(0, 12).match(/.{1,4}/g) ?? []).join(" ");
+    if (k === "monthlyIncome" && fields.some((x) => x.key === "annualIncome" && x.type === "computed")) {
+      next.annualIncome = val && !isNaN(Number(val)) ? String(Number(val) * 12) : "";
+    }
     onChange(next);
   };
   return (
@@ -76,7 +80,7 @@ export default function ClientIntake() {
   const [coApplicants, setCo] = useState<Sec[]>([]);
   const [officeDetails, setOffice] = useState<Sec>({});
   const [coEmployment, setCoEmp] = useState<Sec>({});
-  const [loanRequirement, setLoanReq] = useState<Sec>({});
+  const [loanRequirement, setLoanReq] = useState<Sec>({ purpose: "Own Use" });
   const [existingLoans, setLoans] = useState<Sec[]>([]);
   const [directors, setDirectors] = useState<Sec[]>([]);
   const [references, setRefs] = useState<Sec[]>([{}, {}]);
@@ -203,14 +207,15 @@ export default function ClientIntake() {
   const visible = (key: SectionKey) => !sectionHidden(layout, key);
   // the editor also draws hidden sections, so they can be switched back on
   const shown = (key: SectionKey) => !!editing || visible(key);
-  const fields = (key: SectionKey) => sectionFields(layout, key);
+  const fields = (key: SectionKey) => sectionFields(layout, key)
+    .filter((f) => !(key === "applicant" && f.key === "officialMail" && !isCompany));
   const title = (key: SectionKey) => sectionTitle(layout, key);
   const employmentKey: SectionKey = type === "NRI" ? "nriEmployment" : "employment";
 
   // number the leading sections, skipping any that are hidden (1 = type, 2 = contact)
   const numbered: SectionKey[] = isCompany
     ? ["company", "officeBusiness", "applicant", "currentAddress", "permanentAddress"]
-    : ["applicant", "currentAddress", "permanentAddress", employmentKey];
+    : ["applicant", "currentAddress", "permanentAddress"];
   const heading = (key: SectionKey) => (visible(key) ? `${numbered.filter(visible).indexOf(key) + 3}. ${title(key)}` : title(key));
 
   const contact = layout.sections.contact?.fields;
@@ -375,12 +380,6 @@ export default function ClientIntake() {
             </Block>
           )}
 
-          {!isCompany && shown(employmentKey) && (
-            <Block key={employmentKey} id={employmentKey} heading={heading(employmentKey)}>
-              <Grid fields={fields(employmentKey)} value={employment} onChange={setEmployment} />
-            </Block>
-          )}
-
           {isCompany && (
             <>
               {shown("coEmployment") && (
@@ -393,7 +392,7 @@ export default function ClientIntake() {
                   id="directors"
                   heading={title("directors")}
                   action={!countAsked && (
-                    <button type="button" className="btn secondary sm" onClick={() => setDirectors([...directors, {}])}>
+                    <button type="button" className="btn secondary md" onClick={() => setDirectors([...directors, {}])}>
                       + Add Director
                     </button>
                   )}
@@ -425,22 +424,43 @@ export default function ClientIntake() {
             <Block
               id="coApplicants"
               heading={title("coApplicants")}
-              action={
-                <button type="button" className="btn secondary sm" onClick={() => setCo([...coApplicants, {}])}>
+              action={(isCompany || coApplicants.length < 1) && (
+                <button type="button" className="btn secondary md" onClick={() => setCo([...coApplicants, {}])}>
                   + Add Co-Applicant
                 </button>
-              }
+              )}
             >
               {coApplicants.length === 0 && <p className="hint">No co-applicant added. Click "+ Add Co-Applicant" if applicable.</p>}
               {coApplicants.map((it, i) => (
                 <div key={i} style={{ marginBottom: 14, paddingBottom: 10, borderBottom: "1px dashed var(--c-border)" }}>
                   <div className="row" style={{ marginBottom: 8 }}>
                     <h3>Co-Applicant {i + 1}</h3>
-                    <button type="button" className="btn danger sm" onClick={() => setCo(coApplicants.filter((_, j) => j !== i))}>Remove</button>
+                    <div className="row">
+                      <button
+                        type="button"
+                        className="btn secondary sm"
+                        onClick={() => {
+                          const a = sameAsCurrent ? currentAddress : permanentAddress;
+                          const text = [a.doorNo, a.villaFlat, a.street, a.village, a.taluk, a.district, a.pin].filter(Boolean).join(", ");
+                          setCo(coApplicants.map((x, j) => (j === i ? {
+                            ...x,
+                            ...Object.fromEntries(["doorNo", "villaFlat", "street", "village", "taluk", "district", "pin", "landmark"].map((k) => [k, a[k] ?? ""])),
+                            permanentAddress: text,
+                          } : x)));
+                        }}
+                      >Same as permanent address</button>
+                      <button type="button" className="btn danger sm" onClick={() => setCo(coApplicants.filter((_, j) => j !== i))}>Remove</button>
+                    </div>
                   </div>
                   <Grid fields={fields("coApplicants")} value={it} onChange={(v) => setCo(coApplicants.map((x, j) => (j === i ? v : x)))} />
                 </div>
               ))}
+            </Block>
+          )}
+
+          {!isCompany && shown(employmentKey) && (
+            <Block key={employmentKey} id={employmentKey} heading={title(employmentKey)}>
+              <Grid fields={fields(employmentKey)} value={employment} onChange={setEmployment} />
             </Block>
           )}
 
@@ -455,7 +475,7 @@ export default function ClientIntake() {
               id="existingLoans"
               heading={title("existingLoans")}
               action={
-                <button type="button" className="btn secondary sm" onClick={() => setLoans([...existingLoans, {}])}>
+                <button type="button" className="btn secondary md" onClick={() => setLoans([...existingLoans, {}])}>
                   + Add Loan
                 </button>
               }

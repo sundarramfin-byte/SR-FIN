@@ -37,6 +37,12 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
     ? (receipts ?? []).map((r) => ({ _id: r._id, no: r.receiptNo, date: r.date, who: `${r.srNo} – ${r.customerName}`, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled }))
     : (vouchers ?? []).map((r) => ({ _id: r._id, no: r.voucherNo, date: r.date, who: r.payee, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled }));
 
+  const removeR = useMutation(api.receipts.remove);
+  const removeV = useMutation(api.vouchers.remove);
+  const del = (r: DocRow) =>
+    confirm(`DELETE ${r.no} permanently? This cannot be undone.`) &&
+    (isReceipt ? removeR({ id: r._id as Id<"receipts"> }) : removeV({ id: r._id as Id<"vouchers"> })).then(() => toast.ok("Deleted")).catch(toast.err);
+
   const cancel = (id: string) =>
     confirm("Cancel this document? The number is kept and it is removed from the Day Book.") &&
     (isReceipt ? cancelR({ id: id as Id<"receipts"> }) : cancelV({ id: id as Id<"vouchers"> })).catch(toast.err);
@@ -44,7 +50,7 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
   return (
     <>
       <PageHead title={isReceipt ? "Receipt" : "Voucher"}>
-        <button className="btn" onClick={() => setAdding(true)}>+ New {isReceipt ? "receipt" : "voucher"}</button>
+        <button className="btn md" onClick={() => setAdding(true)}>+ New {isReceipt ? "receipt" : "voucher"}</button>
       </PageHead>
       <div className="table-wrap">
         <table className="t">
@@ -57,7 +63,8 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
                 <td className="r">{inr(r.total)}</td>
                 <td className="r">
                   <button className="btn secondary sm" onClick={() => setView(r)}>View / Print</button>{" "}
-                  {!r.cancelled && <button className="btn danger sm" onClick={() => cancel(r._id)}>Cancel</button>}
+                  {!r.cancelled && <button className="btn danger sm" onClick={() => cancel(r._id)}>Cancel</button>}{" "}
+                  <button className="btn danger sm" onClick={() => del(r)}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -131,7 +138,7 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
   }
 
   return (
-    <Modal title={`New ${kind}`} onClose={onClose} actions={<button className="btn secondary sm" onClick={save}>Save</button>}>
+    <Modal title={`New ${kind}`} onClose={onClose} footer={<button className="btn primary lg" onClick={save}>Save</button>}>
       <div className="grid" style={{ marginBottom: 14 }}>
         <Fld label="Date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label={isReceipt ? "Customer (Type to search)" : "Customer (optional)"}>
@@ -175,7 +182,7 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
         <tfoot><tr><td colSpan={4}>Total paid amount</td><td className="r">{inr(total)}</td><td /></tr></tfoot>
       </table>
       <div style={{ marginTop: 10 }}>
-        <button className="btn secondary sm" onClick={() => setLines((l) => [...l, blank()])}>+ Add line</button>
+        <button className="btn secondary md" onClick={() => setLines((l) => [...l, blank()])}>+ Add line</button>
         <span className="hint" style={{ marginLeft: 12 }}>{total > 0 && amountInWords(total)}</span>
       </div>
     </Modal>

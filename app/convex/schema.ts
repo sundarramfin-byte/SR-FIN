@@ -161,6 +161,10 @@ export default defineSchema({
     dsaCode: v.optional(v.string()),
     clusterName: v.optional(v.string()),
     region: v.optional(v.string()),
+    branch: v.optional(v.string()),
+    branchCode: v.optional(v.string()),
+    businessPartner: v.optional(v.string()),
+    membershipNo: v.optional(v.string()),
     toEntity: v.string(), // bank / aggregator name
     toAddress: v.optional(v.string()),
     loanFileId: v.optional(v.id("loanFiles")),

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../convex/_generated/api";
@@ -19,6 +20,10 @@ function Grid({ fields, value, onChange }: { fields: FieldDef[]; value: Sec; onC
     const next = { ...value, [k]: val };
     if (k === "dob") next.age = ageFrom(val);
     if (k === "incorporationDate") next.yearsInBusiness = ageFrom(val);
+    if (k === "aadhaar") next.aadhaar = (val.replace(/\D/g, "").slice(0, 12).match(/.{1,4}/g) ?? []).join(" ");
+    if (k === "monthlyIncome" && fields.some((x) => x.key === "annualIncome" && x.type === "computed")) {
+      next.annualIncome = val && !isNaN(Number(val)) ? String(Number(val) * 12) : "";
+    }
     onChange(next);
   };
   return (
@@ -50,13 +55,14 @@ function Grid({ fields, value, onChange }: { fields: FieldDef[]; value: Sec; onC
   );
 }
 
-function ListSection({ title, fields, items, onChange, max, addLabel }: {
+function ListSection({ title, fields, items, onChange, max, addLabel, itemAction }: {
   title: string;
   fields: FieldDef[];
   items: Sec[];
   onChange: (v: Sec[]) => void;
   max?: number;
   addLabel: string;
+  itemAction?: (item: Sec, set: (v: Sec) => void) => ReactNode;
 }) {
   return (
     <>
@@ -64,13 +70,16 @@ function ListSection({ title, fields, items, onChange, max, addLabel }: {
         <div key={i} style={{ marginBottom: 14, paddingBottom: 10, borderBottom: "1px dashed var(--c-border)" }}>
           <div className="row" style={{ marginBottom: 8 }}>
             <h3>{title} {i + 1}</h3>
-            <button type="button" className="btn danger sm" onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove</button>
+            <div className="row">
+              {itemAction?.(it, (v) => onChange(items.map((x, j) => (j === i ? v : x))))}
+              <button type="button" className="btn danger sm" onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove</button>
+            </div>
           </div>
           <Grid fields={fields} value={it} onChange={(v) => onChange(items.map((x, j) => (j === i ? v : x)))} />
         </div>
       ))}
       {(!max || items.length < max) && (
-        <button type="button" className="btn secondary sm" onClick={() => onChange([...items, {}])}>+ {addLabel}</button>
+        <button type="button" className="btn secondary md" onClick={() => onChange([...items, {}])}>+ {addLabel}</button>
       )}
     </>
   );
@@ -86,7 +95,8 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
   const toast = useToast();
   const data = useQuery(api.customers.get, isNew ? "skip" : { id: id as Id<"customers"> });
   const layout = (useQuery(api.formLayout.get) ?? { sections: {} }) as FormLayout;
-  const fields = (key: SectionKey) => sectionFields(layout, key, true);
+  const fields = (key: SectionKey) => sectionFields(layout, key, true)
+    .filter((f) => !(key === "applicant" && f.key === "officialMail" && !company));
   const create = useMutation(api.customers.create);
   const update = useMutation(api.customers.update);
 
@@ -107,7 +117,7 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
   const [references, setRefs] = useState<Sec[]>([]);
   const [officeDetails, setOffice] = useState<Sec>({});
   const [coEmployment, setCoEmp] = useState<Sec>({});
-  const [loanRequirement, setLoanReq] = useState<Sec>({});
+  const [loanRequirement, setLoanReq] = useState<Sec>(isNew && !company ? { purpose: "Own Use" } : {});
   const [existingLoans, setLoans] = useState<Sec[]>([]);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(isNew);
@@ -171,10 +181,11 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
     ["applicant", "Applicant"], ["current", "Current address"], ["permanent", "Permanent address"],
     ...(company
       ? [["company", "Business details"], ["office", "Office details"], ["coemp", "Co-applicant employment"], ["directors", "Directors"]]
-      : [["employment", type === "NRI" ? "Employment (overseas)" : "Employment"]]),
+      : []),
     ["coapp", "Co-applicants"],
+    ...(company ? [] : [["employment", type === "NRI" ? "Employment (overseas)" : "Employment"]]),
     ["loanreq", "Loan requirement"], ["existing", "Existing loans"],
-    ["refs", "References"], ["property", "Property"],
+    ["refs", "References"], ["property", "Property"], ["remarks", "Remarks"],
     ...(embedded ? [] : [["loans", "Loan files"]]),
   ];
 
@@ -183,7 +194,7 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
       <PageHead title={embedded ? "Application details" : isNew ? (company ? "New Self Employed customer" : "New customer") : name}>
         {!embedded && !isNew && data && <><span className="hint">{data.customer.srNo}</span><Badge v={data.customer.status} /></>}
         {!embedded && <button className="btn ghost" onClick={() => nav("/customers")}>← Back to list</button>}
-        <button className="btn" disabled={saving} onClick={save}>{saving ? "Saving…" : isNew ? "Submit" : "Save changes"}</button>
+        <button className="btn lg" disabled={saving} onClick={save}>{saving ? "Saving…" : isNew ? "Submit" : "Save changes"}</button>
       </PageHead>
 
       <div className="sticky-nav no-print">
@@ -212,7 +223,6 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
               <option value="">—</option>{REFERRERS.map((r) => <option key={r}>{r}</option>)}
             </select>
           </Fld>
-          <Fld label="Remarks" wide><input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Fld>
         </div>
         {duplicates.length > 0 && (
           <p className="warn">⚠ This cell number is already used by: {duplicates.map((d) => `${d.srNo} ${d.name}`).join(", ")}</p>
@@ -240,12 +250,25 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
           <div className="card" id="sec-directors"><h2 style={{ marginBottom: 12 }}>Directors</h2>
             <ListSection title="Director" fields={fields("directors")} items={directors} onChange={setDirectors} addLabel="Add director" /></div>
         </>
-      ) : (
+      ) : null}
+      <div className="card" id="sec-coapp"><h2 style={{ marginBottom: 12 }}>Co-applicants</h2>
+        <ListSection title="Co-applicant" fields={fields("coApplicants")} items={coApplicants} onChange={setCo} addLabel="Add co-applicant"
+          max={company ? undefined : 1}
+          itemAction={(it, set) => (
+            <button type="button" className="btn secondary sm" onClick={() => {
+              const a = permanentAddress;
+              const text = [a.doorNo, a.villaFlat, a.street, a.village, a.taluk, a.district, a.pin].filter(Boolean).join(", ");
+              set({
+                ...it,
+                ...Object.fromEntries(["doorNo", "villaFlat", "street", "village", "taluk", "district", "pin", "landmark"].map((k) => [k, a[k] ?? ""])),
+                permanentAddress: text,
+              });
+            }}>Same as permanent address</button>
+          )} /></div>
+      {!company && (
         <div className="card" id="sec-employment"><h2 style={{ marginBottom: 12 }}>{type === "NRI" ? "Employment details (overseas)" : "Employment details"}</h2>
           <Grid fields={fields(type === "NRI" ? "nriEmployment" : "employment")} value={employment} onChange={setEmployment} /></div>
       )}
-      <div className="card" id="sec-coapp"><h2 style={{ marginBottom: 12 }}>Co-applicants</h2>
-        <ListSection title="Co-applicant" fields={fields("coApplicants")} items={coApplicants} onChange={setCo} addLabel="Add co-applicant" /></div>
       <div className="card" id="sec-loanreq"><h2 style={{ marginBottom: 12 }}>Loan requirement details</h2>
         <Grid fields={fields("loanRequirement")} value={loanRequirement} onChange={setLoanReq} /></div>
       <div className="card" id="sec-existing"><h2 style={{ marginBottom: 12 }}>Existing loan details (if any)</h2>
@@ -255,6 +278,20 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
         <ListSection title="Reference" fields={fields("references")} items={references} onChange={setRefs} max={2} addLabel="Add reference" /></div>
       <div className="card" id="sec-property"><h2 style={{ marginBottom: 12 }}>Property details</h2>
         <Grid fields={fields("property")} value={property} onChange={setProperty} /></div>
+      <div className="card" id="sec-remarks"><h2 style={{ marginBottom: 12 }}>Remarks</h2>
+        <div className="grid">
+          <Fld label="Remarks">
+            <select value={remarks} onChange={(e) => setRemarks(e.target.value)}>
+              <option value="">—</option>
+              <option>Approved</option><option>Rejected (Resend)</option>
+              {remarks && !["Approved", "Rejected (Resend)"].includes(remarks) && <option>{remarks}</option>}
+            </select>
+          </Fld>
+        </div>
+      </div>
+      <div className="row no-print" style={{ margin: "4px 0 16px", justifyContent: "flex-end" }}>
+        <button className="btn lg" disabled={saving} onClick={save}>{saving ? "Saving…" : isNew ? "Submit" : "Save changes"}</button>
+      </div>
 
       {!embedded && <div className="card" id="sec-loans">
         <h2 style={{ marginBottom: 12 }}>Loan files</h2>

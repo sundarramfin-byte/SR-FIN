@@ -58,8 +58,8 @@ const jobFields = (): FieldDef[] => [
   f("idCardNo", "ID card no"),
   f("officeContact", "Office contact no"),
   f("officeEmail", "Office email ID"),
-  f("monthlyIncome", "Monthly income (Rs)", { type: "number" }),
-  f("annualIncome", "Annual income (Rs)", { type: "number" }),
+  f("monthlyIncome", "Monthly income - NET (Rs)", { type: "number" }),
+  f("annualIncome", "Annual income (Monthly salary × 12) (Rs)", { type: "computed" }),
   f("yearsInJob", "Total years in current job", { type: "number" }),
   f("totalExperience", "Work experience (years)", { type: "number" }),
 ];
