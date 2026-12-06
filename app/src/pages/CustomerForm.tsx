@@ -11,6 +11,7 @@ import type { FieldDef } from "../lib/formConfig";
 import { sectionFields } from "../lib/formLayout";
 import type { FormLayout, SectionKey } from "../lib/formLayout";
 import LoanFiles from "./LoanFiles";
+import ClientSheet from "../components/ClientSheet";
 
 type Sec = Record<string, string>;
 type CType = "Salaried" | "Self Employed" | "NRI";
@@ -120,6 +121,7 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
   const [loanRequirement, setLoanReq] = useState<Sec>(isNew && !company ? { purpose: "Own Use" } : {});
   const [existingLoans, setLoans] = useState<Sec[]>([]);
   const [saving, setSaving] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [loaded, setLoaded] = useState(isNew);
 
   useEffect(() => {
@@ -150,7 +152,7 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
         employment: company ? undefined : clean(employment),
         company: company ? clean(companyD) : undefined,
         officeDetails: company ? clean(officeDetails) : undefined,
-        coEmployment: company ? clean(coEmployment) : undefined,
+        coEmployment: clean(coEmployment),
         loanRequirement: clean(loanRequirement),
         existingLoans: cleanList(existingLoans),
         property: clean(property),
@@ -177,14 +179,16 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
   if (!isNew && data === null) return <div className="empty">Customer not found.</div>;
 
   const sections = [
-    ["basic", "Customer"],
-    ["applicant", "Applicant"], ["current", "Current address"], ["permanent", "Permanent address"],
+    ["basic", "Customer"], ["loanreq", "Loan requirement"],
+    ["applicant", "Applicant"],
+    ...(company ? [] : [["employment", type === "NRI" ? "Employment (overseas)" : "Employment"]]),
+    ["current", "Current address"], ["permanent", "Permanent address"],
     ...(company
       ? [["company", "Business details"], ["office", "Office details"], ["coemp", "Co-applicant employment"], ["directors", "Directors"]]
       : []),
     ["coapp", "Co-applicants"],
-    ...(company ? [] : [["employment", type === "NRI" ? "Employment (overseas)" : "Employment"]]),
-    ["loanreq", "Loan requirement"], ["existing", "Existing loans"],
+    ...(company ? [] : [["coemp", "Co-applicant employment"]]),
+    ["existing", "Existing loans"],
     ["refs", "References"], ["property", "Property"], ["remarks", "Remarks"],
     ...(embedded ? [] : [["loans", "Loan files"]]),
   ];
@@ -194,6 +198,7 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
       <PageHead title={embedded ? "Application details" : isNew ? (company ? "New Self Employed customer" : "New customer") : name}>
         {!embedded && !isNew && data && <><span className="hint">{data.customer.srNo}</span><Badge v={data.customer.status} /></>}
         {!embedded && <button className="btn ghost" onClick={() => nav("/customers")}>← Back to list</button>}
+        {!company && <button className="btn secondary md" onClick={() => setSheet(true)}>🖨 Print client sheet</button>}
         <button className="btn lg" disabled={saving} onClick={save}>{saving ? "Saving…" : isNew ? "Submit" : "Save changes"}</button>
       </PageHead>
 
@@ -229,8 +234,14 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
         )}
       </div>
 
+      <div className="card" id="sec-loanreq"><h2 style={{ marginBottom: 12 }}>Loan requirement details</h2>
+        <Grid fields={fields("loanRequirement")} value={loanRequirement} onChange={setLoanReq} /></div>
       <div className="card" id="sec-applicant"><h2 style={{ marginBottom: 12 }}>Applicant</h2>
         <Grid fields={fields("applicant")} value={applicant} onChange={setApplicant} /></div>
+      {!company && (
+        <div className="card" id="sec-employment"><h2 style={{ marginBottom: 12 }}>{type === "NRI" ? "Employment details (overseas)" : "Employment details"}</h2>
+          <Grid fields={fields(type === "NRI" ? "nriEmployment" : "employment")} value={employment} onChange={setEmployment} /></div>
+      )}
       <div className="card" id="sec-current"><h2 style={{ marginBottom: 12 }}>Current address</h2>
         <Grid fields={fields("currentAddress")} value={currentAddress} onChange={setCurrent} /></div>
       <div className="card" id="sec-permanent">
@@ -266,11 +277,9 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
             }}>Same as permanent address</button>
           )} /></div>
       {!company && (
-        <div className="card" id="sec-employment"><h2 style={{ marginBottom: 12 }}>{type === "NRI" ? "Employment details (overseas)" : "Employment details"}</h2>
-          <Grid fields={fields(type === "NRI" ? "nriEmployment" : "employment")} value={employment} onChange={setEmployment} /></div>
+        <div className="card" id="sec-coemp"><h2 style={{ marginBottom: 12 }}>Co-applicant employment details</h2>
+          <Grid fields={fields("coApplicantEmployment")} value={coEmployment} onChange={setCoEmp} /></div>
       )}
-      <div className="card" id="sec-loanreq"><h2 style={{ marginBottom: 12 }}>Loan requirement details</h2>
-        <Grid fields={fields("loanRequirement")} value={loanRequirement} onChange={setLoanReq} /></div>
       <div className="card" id="sec-existing"><h2 style={{ marginBottom: 12 }}>Existing loan details (if any)</h2>
         <ListSection title="Loan" fields={fields("existingLoans")} items={existingLoans} onChange={setLoans} addLabel="Add loan" /></div>
 
@@ -292,6 +301,17 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
       <div className="row no-print" style={{ margin: "4px 0 16px", justifyContent: "flex-end" }}>
         <button className="btn lg" disabled={saving} onClick={save}>{saving ? "Saving…" : isNew ? "Submit" : "Save changes"}</button>
       </div>
+
+      {sheet && (
+        <ClientSheet
+          onClose={() => setSheet(false)}
+          srNo={data?.customer.srNo} name={name} cell={cell} type={type}
+          applicant={applicant} currentAddress={currentAddress} permanentAddress={permanentAddress}
+          employment={employment} coApplicants={coApplicants} references={references}
+          loanRequirement={loanRequirement} existingLoans={existingLoans}
+          dsaCode={data?.loanFiles.find((l) => l.dsaCode)?.dsaCode}
+        />
+      )}
 
       {!embedded && <div className="card" id="sec-loans">
         <h2 style={{ marginBottom: 12 }}>Loan files</h2>

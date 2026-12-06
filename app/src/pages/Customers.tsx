@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../convex/_generated/api";
 import { Badge, Empty, Modal, PageHead, useToast } from "../components/ui";
@@ -23,6 +23,7 @@ export default function Customers() {
   const rows = useQuery(api.customers.list, { search: search || undefined });
   const nav = useNavigate();
   const toast = useToast();
+  const remove = useMutation(api.customers.remove);
 
   const byStatus = (rows ?? []).filter((c) => !status || c.status === status);
   const shown = byStatus.filter((c) => !type || c.customerType === type);
@@ -64,7 +65,7 @@ export default function Customers() {
       <div className="table-wrap">
         <table className="t">
           <thead>
-            <tr><th>SR No</th><th>Customer name</th><th>Cell no</th><th>Type</th><th>Stage</th><th>Referred by</th><th>Remarks</th></tr>
+            <tr><th>SR No</th><th>Customer name</th><th>Cell no</th><th>Type</th><th>Stage</th><th>Referred by</th><th>Remarks</th><th /></tr>
           </thead>
           <tbody>
             {shown.map((c) => (
@@ -76,6 +77,18 @@ export default function Customers() {
                 <td><Badge v={c.status} /></td>
                 <td>{c.referredBy}</td>
                 <td>{c.remarks}</td>
+                <td className="r">
+                  <button
+                    className="btn danger sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (confirm(`DELETE ${c.srNo} ${c.name} permanently?
+
+Their application details, loan files, invoices, bank invoices, receipts and vouchers are deleted too. This cannot be undone.`))
+                        remove({ id: c._id }).then(() => toast.ok("Customer deleted")).catch(toast.err);
+                    }}
+                  >Delete</button>
+                </td>
               </tr>
             ))}
           </tbody>

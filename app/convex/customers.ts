@@ -151,3 +151,24 @@ export const setStatus = mutation({
     await audit(ctx, "status", "customer", id, status);
   },
 });
+
+/** Permanently deletes a customer together with their loan files, invoices, bank payout invoices, receipts and vouchers. */
+export const remove = mutation({
+  args: { id: v.id("customers") },
+  handler: async (ctx, { id }) => {
+    const c = await ctx.db.get(id);
+    if (!c) throw new Error("Customer not found");
+    const files = await ctx.db.query("loanFiles").withIndex("by_customer", (q) => q.eq("customerId", id)).collect();
+    const fileIds = new Set<string>(files.map((f) => f._id));
+    // payout invoices raised to banks for their loan files
+    for (const b of await ctx.db.query("bankInvoices").collect()) {
+      if (b.loanFileId && fileIds.has(b.loanFileId)) await ctx.db.delete(b._id);
+    }
+    for (const r of await ctx.db.query("receipts").withIndex("by_customer", (q) => q.eq("customerId", id)).collect()) await ctx.db.delete(r._id);
+    for (const i of await ctx.db.query("invoices").withIndex("by_customer", (q) => q.eq("customerId", id)).collect()) await ctx.db.delete(i._id);
+    for (const vch of await ctx.db.query("vouchers").collect()) if (vch.customerId === id) await ctx.db.delete(vch._id);
+    for (const f of files) await ctx.db.delete(f._id);
+    await ctx.db.delete(id);
+    await audit(ctx, "delete", "customer", id, `${c.srNo} ${c.name}`);
+  },
+});

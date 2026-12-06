@@ -67,6 +67,9 @@ const jobFields = (): FieldDef[] => [
 // SALARIED sheet
 export const employmentFields: FieldDef[] = jobFields();
 
+// Co-applicant employment (salaried / NRI): same questions as the applicant's employment
+export const coApplicantEmploymentFields: FieldDef[] = jobFields();
+
 // NRI sheet: same as salaried + country
 export const nriEmploymentFields: FieldDef[] = [f("country", "Country name"), ...jobFields()];
 
@@ -114,9 +117,12 @@ export const coEmploymentFields: FieldDef[] = [
 
 // LOAN REQUIREMENT DETAILS (all customer types)
 export const loanRequirementFields: FieldDef[] = [
-  f("loanType", "Type of loan", { type: "select", options: LOAN_TYPES }),
   f("purchaseCost", "Purchase cost (Rs)", { type: "number" }),
+  f("takeOver", "Take over (Rs)", { type: "number" }),
+  f("topUp", "Top-up (Rs)", { type: "number" }),
   f("loanAmount", "Loan amount required (Rs)", { type: "number" }),
+  f("tenure", "Tenure (years)", { type: "number" }),
+  f("loanType", "Type of loan", { type: "select", options: LOAN_TYPES }),
   f("purpose", "Purpose of loan", { wide: true }),
 ];
 
@@ -155,6 +161,7 @@ export const directorFields: FieldDef[] = coApplicantFields.map((x) =>
 export const referenceFields: FieldDef[] = [
   f("name", "Name"),
   f("phone", "Phone no"),
+  f("relation", "Relation (Friend / Relative)"),
   f("address", "Address", { wide: true }),
   f("email", "Email ID"),
 ];

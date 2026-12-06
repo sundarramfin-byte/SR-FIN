@@ -30,6 +30,7 @@ export const SECTIONS = {
   currentAddress: { title: "Current Residential Address", shownTo: "All applicants", fields: C.currentAddressFields },
   permanentAddress: { title: "Permanent Address", shownTo: "All applicants", fields: C.permanentAddressFields },
   employment: { title: "Employment Details", shownTo: "Salaried", fields: C.employmentFields },
+  coApplicantEmployment: { title: "Co-Applicant Employment Details", shownTo: "Salaried / NRI", fields: C.coApplicantEmploymentFields },
   nriEmployment: { title: "Employment Details (Overseas)", shownTo: "NRI", fields: C.nriEmploymentFields },
   company: { title: "Business Details", shownTo: "Self Employed", fields: C.companyFields },
   officeBusiness: { title: "Office / Business Details", shownTo: "Self Employed", fields: C.officeBusinessFields },

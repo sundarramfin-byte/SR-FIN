@@ -139,7 +139,7 @@ export default function ClientIntake() {
         employment: isCompany ? undefined : clean(employment),
         company: isCompany ? clean(companyD) : undefined,
         officeDetails: isCompany ? clean(officeDetails) : undefined,
-        coEmployment: isCompany ? clean(coEmployment) : undefined,
+        coEmployment: clean(coEmployment),
         loanRequirement: clean(loanRequirement),
         existingLoans: cleanList(existingLoans),
         property: clean(property),
@@ -215,7 +215,7 @@ export default function ClientIntake() {
   // number the leading sections, skipping any that are hidden (1 = type, 2 = contact)
   const numbered: SectionKey[] = isCompany
     ? ["company", "officeBusiness", "applicant", "currentAddress", "permanentAddress"]
-    : ["applicant", "currentAddress", "permanentAddress"];
+    : ["applicant", employmentKey, "currentAddress", "permanentAddress"];
   const heading = (key: SectionKey) => (visible(key) ? `${numbered.filter(visible).indexOf(key) + 3}. ${title(key)}` : title(key));
 
   const contact = layout.sections.contact?.fields;
@@ -323,12 +323,19 @@ export default function ClientIntake() {
                     <option value="Broker">Broker / DSA</option>
                     <option value="sulaka.com">sulaka.com</option>
                     <option value="Connector">Connector</option>
+                    <option value="Builder Reference">Builder Reference</option>
                     <option value="Friend/Family">Friend / Family</option>
                   </select>
                 </label>
               )}
             </div>
           </Block>
+
+          {shown("loanRequirement") && (
+            <Block id="loanRequirement" heading={title("loanRequirement")}>
+              <Grid fields={fields("loanRequirement")} value={loanRequirement} onChange={setLoanReq} />
+            </Block>
+          )}
 
           {isCompany && (
             <>
@@ -348,6 +355,12 @@ export default function ClientIntake() {
           {shown("applicant") && (
             <Block id="applicant" heading={heading("applicant")}>
               <Grid fields={fields("applicant")} value={applicant} onChange={setApplicant} />
+            </Block>
+          )}
+
+          {!isCompany && shown(employmentKey) && (
+            <Block key={employmentKey} id={employmentKey} heading={heading(employmentKey)}>
+              <Grid fields={fields(employmentKey)} value={employment} onChange={setEmployment} />
             </Block>
           )}
 
@@ -458,15 +471,9 @@ export default function ClientIntake() {
             </Block>
           )}
 
-          {!isCompany && shown(employmentKey) && (
-            <Block key={employmentKey} id={employmentKey} heading={title(employmentKey)}>
-              <Grid fields={fields(employmentKey)} value={employment} onChange={setEmployment} />
-            </Block>
-          )}
-
-          {shown("loanRequirement") && (
-            <Block id="loanRequirement" heading={title("loanRequirement")}>
-              <Grid fields={fields("loanRequirement")} value={loanRequirement} onChange={setLoanReq} />
+          {!isCompany && shown("coApplicantEmployment") && (
+            <Block id="coApplicantEmployment" heading={title("coApplicantEmployment")}>
+              <Grid fields={fields("coApplicantEmployment")} value={coEmployment} onChange={setCoEmp} />
             </Block>
           )}
 

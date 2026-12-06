@@ -963,3 +963,22 @@ select { cursor: pointer; }
 /* everything shows in capitals (e-mail boxes excepted) */
 body, input, select, textarea, button { text-transform: uppercase; }
 [data-keep-case], a[href^="mailto"], input[type="email"], input[type="password"] { text-transform: none; }
+
+/* ---------- client information sheet (printed application summary) ---------- */
+.client-sheet { font-size: 11px; }
+.client-sheet .cs { width: 100%; border-collapse: collapse; margin: 0 0 10px; }
+.client-sheet .cs td { border: 1px solid #222; padding: 3px 7px; font-size: 11px; vertical-align: top; }
+.client-sheet .cs td.no { width: 26px; border: none; padding: 3px 6px 3px 0; text-align: right; font-size: 10px; }
+.client-sheet .cs td.lb { width: 42%; background: #f1f1f1; }
+.client-sheet .cs td.vl { font-weight: 600; white-space: pre-line; }
+.client-sheet .cs.head td.lb { width: 42%; border: none; background: none; font-weight: 700; padding-left: 0; }
+.client-sheet .cs.head td.vl { border: none; }
+.client-sheet .cs-title { font-weight: 700; font-size: 12px; margin: 6px 0 4px; }
+@media print {
+  .client-sheet .cs { break-inside: avoid; page-break-inside: avoid; }
+  .client-sheet .cs td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .client-sheet .cs td { border: 1px solid #222 !important; padding: 3px 7px !important; font-size: 11px !important; }
+  .client-sheet .cs td.no { border: none !important; padding: 3px 6px 3px 0 !important; font-size: 10px !important; }
+  .client-sheet .cs td.lb { background: #f1f1f1 !important; }
+  .client-sheet .cs.head td { border: none !important; padding-left: 0 !important; background: none !important; }
+}
