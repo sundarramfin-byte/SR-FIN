@@ -4,6 +4,21 @@ import { api } from "../../convex/_generated/api";
 import { Empty, Fld, PageHead, DateInput } from "../components/ui";
 import { FY_START, fmtDate, inr, MONTHS, today } from "../lib/format";
 
+/** Page setup and heading that appear only on the printed report. */
+function PrintHead({ title, landscape }: { title: string; landscape?: boolean }) {
+  const s = useQuery(api.settings.get);
+  return (
+    <>
+      {/* no paper margin = no web address on the printout; the spacing is in styles.css */}
+      <style>{`@page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 0; }`}</style>
+      <div className="print-only report-head">
+        <b>{s?.companyName}</b>
+        <div>{title}</div>
+      </div>
+    </>
+  );
+}
+
 export function DayBook() {
   const first = today().slice(0, 8) + "01";
   const [from, setFrom] = useState(first);
@@ -16,7 +31,8 @@ export function DayBook() {
         <Fld label="To"><DateInput value={to} onChange={setTo} /></Fld>
         <button className="btn secondary" onClick={() => window.print()}>Print</button>
       </PageHead>
-      <div className="print-area">
+      <div className="print-area report">
+        <PrintHead title={`Day Book: ${fmtDate(from)} to ${fmtDate(to)}`} />
         <div className="table-wrap">
           <table className="t">
             <thead><tr><th>S.No</th><th>Date</th><th>Receipt / Voucher no</th><th className="r">Credit</th><th className="r">Debit</th><th className="r">Balance</th></tr></thead>
@@ -55,7 +71,8 @@ export function Yearly() {
         </Fld>
         <button className="btn secondary" onClick={() => window.print()}>Print</button>
       </PageHead>
-      <div className="print-area">
+      <div className="print-area report">
+        <PrintHead title={`Payout Charges: Year ${fy} to ${fy + 1}`} landscape />
         <div className="table-wrap">
           <table className="t">
             <thead><tr><th>S.No</th><th>DSA / Bank</th>{MONTHS.map((m) => <th key={m} className="r">{m}</th>)}<th className="r">Overall</th></tr></thead>

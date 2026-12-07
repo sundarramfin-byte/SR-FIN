@@ -1027,3 +1027,23 @@ body, input, select, textarea, button { text-transform: uppercase; }
   .client-sheet .cs td.lb { background: #f1f1f1 !important; }
   .client-sheet .cs.head td { border: none !important; padding-left: 0 !important; background: none !important; }
 }
+
+/* ---------- printed reports (day book, yearly) ---------- */
+.print-only { display: none; }
+.report-head { text-align: center; margin-bottom: 10px; font-size: 13px; }
+@media print {
+  .print-only { display: block; }
+  /* the on-screen layout scrolls inside fixed-height boxes, which cut the printout off */
+  #root, .app, .main, .content {
+    display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important;
+    position: static !important; isolation: auto !important; padding: 0 !important; margin: 0 !important; background: none !important;
+  }
+  .print-area.report {
+    box-sizing: border-box; padding: 10mm 8mm !important; overflow: visible !important;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .report .table-wrap { overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
+  .report table.t th, .report table.t td { border: 1px solid #888; padding: 4px 5px; font-size: 10px; letter-spacing: 0; }
+  .report table.t tr { break-inside: avoid; }
+  .report table.t tfoot { display: table-row-group; } /* totals once, at the end */
+}
