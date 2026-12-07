@@ -181,8 +181,8 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
   const sections = [
     ["basic", "Customer"], ["loanreq", "Loan requirement"],
     ["applicant", "Applicant"],
-    ...(company ? [] : [["employment", type === "NRI" ? "Employment (overseas)" : "Employment"]]),
     ["current", "Current address"], ["permanent", "Permanent address"],
+    ...(company ? [] : [["employment", type === "NRI" ? "Employment (overseas)" : "Employment"]]),
     ...(company
       ? [["company", "Business details"], ["office", "Office details"], ["coemp", "Co-applicant employment"], ["directors", "Directors"]]
       : []),
@@ -238,10 +238,6 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
         <Grid fields={fields("loanRequirement")} value={loanRequirement} onChange={setLoanReq} /></div>
       <div className="card" id="sec-applicant"><h2 style={{ marginBottom: 12 }}>Applicant</h2>
         <Grid fields={fields("applicant")} value={applicant} onChange={setApplicant} /></div>
-      {!company && (
-        <div className="card" id="sec-employment"><h2 style={{ marginBottom: 12 }}>{type === "NRI" ? "Employment details (overseas)" : "Employment details"}</h2>
-          <Grid fields={fields(type === "NRI" ? "nriEmployment" : "employment")} value={employment} onChange={setEmployment} /></div>
-      )}
       <div className="card" id="sec-current"><h2 style={{ marginBottom: 12 }}>Current address</h2>
         <Grid fields={fields("currentAddress")} value={currentAddress} onChange={setCurrent} /></div>
       <div className="card" id="sec-permanent">
@@ -250,6 +246,10 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
           <button type="button" className="btn secondary sm" onClick={() => setPermanent({ ...currentAddress })}>Same as current address</button>
         </div>
         <Grid fields={fields("permanentAddress")} value={permanentAddress} onChange={setPermanent} /></div>
+      {!company && (
+        <div className="card" id="sec-employment"><h2 style={{ marginBottom: 12 }}>{type === "NRI" ? "Employment details (overseas)" : "Employment details"}</h2>
+          <Grid fields={fields(type === "NRI" ? "nriEmployment" : "employment")} value={employment} onChange={setEmployment} /></div>
+      )}
       {company ? (
         <>
           <div className="card" id="sec-company"><h2 style={{ marginBottom: 12 }}>Business details</h2>

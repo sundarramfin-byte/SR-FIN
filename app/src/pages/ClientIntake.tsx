@@ -215,7 +215,7 @@ export default function ClientIntake() {
   // number the leading sections, skipping any that are hidden (1 = type, 2 = contact)
   const numbered: SectionKey[] = isCompany
     ? ["company", "officeBusiness", "applicant", "currentAddress", "permanentAddress"]
-    : ["applicant", employmentKey, "currentAddress", "permanentAddress"];
+    : ["applicant", "currentAddress", "permanentAddress", employmentKey];
   const heading = (key: SectionKey) => (visible(key) ? `${numbered.filter(visible).indexOf(key) + 3}. ${title(key)}` : title(key));
 
   const contact = layout.sections.contact?.fields;
@@ -358,12 +358,6 @@ export default function ClientIntake() {
             </Block>
           )}
 
-          {!isCompany && shown(employmentKey) && (
-            <Block key={employmentKey} id={employmentKey} heading={heading(employmentKey)}>
-              <Grid fields={fields(employmentKey)} value={employment} onChange={setEmployment} />
-            </Block>
-          )}
-
           {shown("currentAddress") && (
             <Block id="currentAddress" heading={heading("currentAddress")}>
               <Grid fields={fields("currentAddress")} value={currentAddress} onChange={setCurrent} />
@@ -390,6 +384,12 @@ export default function ClientIntake() {
               }
             >
               {!sameAsCurrent && <Grid fields={fields("permanentAddress")} value={permanentAddress} onChange={setPermanent} />}
+            </Block>
+          )}
+
+          {!isCompany && shown(employmentKey) && (
+            <Block key={employmentKey} id={employmentKey} heading={heading(employmentKey)}>
+              <Grid fields={fields(employmentKey)} value={employment} onChange={setEmployment} />
             </Block>
           )}
 
