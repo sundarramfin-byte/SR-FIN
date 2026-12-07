@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 
@@ -25,12 +25,29 @@ export function Letterhead({ title, children }: { title?: string; children?: Rea
 
 /** Page border in the logo colours and a faint logo in the middle. Place it inside the .doc element. */
 export function PageDecor() {
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const doc = frame.current?.parentElement;
+    if (!doc || doc.classList.contains("client-sheet")) return; // the application form runs over pages
+    const fit = () => {
+      const a4 = (doc.offsetWidth * 297) / 210;
+      const height = doc.offsetHeight;
+      if (height > a4 + 1 && height <= a4 * 1.3) doc.style.zoom = String(a4 / height);
+    };
+    const reset = () => { doc.style.zoom = ""; };
+    window.addEventListener("beforeprint", fit);
+    window.addEventListener("afterprint", reset);
+    return () => {
+      window.removeEventListener("beforeprint", fit);
+      window.removeEventListener("afterprint", reset);
+    };
+  }, []);
   return (
     <>
       {/* No paper margin = the browser has nowhere to print the web address, date or title.
           Only while a document is open; the margin is rebuilt as padding in styles.css. */}
       <style>{"@page { size: A4 portrait; margin: 0; }"}</style>
-      <div className="doc-frame" aria-hidden="true" />
+      <div ref={frame} className="doc-frame" aria-hidden="true" />
       <img className="doc-watermark" src="/logo-transparent.png" alt="" aria-hidden="true" />
     </>
   );

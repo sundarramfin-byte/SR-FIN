@@ -2,29 +2,85 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
 /**
+ * The PDF is drawn on a copy of the page. Give that copy the styles already loaded here:
+ * left to fetch them itself, a tab opened before a new deploy gets no styles at all.
+ */
+async function copyStyles(copy: Document) {
+  for (const sheet of Array.from(document.styleSheets)) {
+    let css: string;
+    try {
+      css = Array.from(sheet.cssRules, (r) => r.cssText).join("\n");
+    } catch {
+      continue; // another site's sheet (web fonts) cannot be read; the copy keeps its link
+    }
+    const style = copy.createElement("style");
+    style.textContent = css;
+    copy.head.appendChild(style);
+  }
+  // the grey edge and shadow belong to the on-screen preview, not the file
+  const plain = copy.createElement("style");
+  plain.textContent = ".doc { border: 0 !important; box-shadow: none !important; }";
+  copy.head.appendChild(plain);
+  await copy.fonts.ready;
+}
+
+/** Splits a document longer than one page into A4 pages, breaking between its tables. */
+function paginate(element: HTMLElement) {
+  const a4 = (element.offsetWidth * 297) / 210;
+  if (element.offsetHeight <= a4 * 1.3) return { pages: [element], done: () => {} }; // shrunk onto one page
+
+  const host = document.createElement("div");
+  host.style.cssText = "position:absolute;left:-10000px;top:0";
+  document.body.appendChild(host);
+  const parts = Array.from(element.children);
+  const decor = parts.filter((n) => n.matches(".doc-frame, .doc-watermark"));
+  const pages: HTMLElement[] = [];
+  const addPage = () => {
+    const page = element.cloneNode(false) as HTMLElement;
+    page.append(...decor.map((n) => n.cloneNode(true)));
+    host.appendChild(page);
+    pages.push(page);
+    return page;
+  };
+  let page = addPage();
+  for (const part of parts) {
+    if (decor.includes(part) || part.tagName === "STYLE") continue;
+    const copy = part.cloneNode(true) as HTMLElement;
+    page.appendChild(copy);
+    if (page.offsetHeight > a4 + 1 && page.children.length > decor.length + 1) {
+      page = addPage();
+      page.appendChild(copy);
+    }
+  }
+  return { pages, done: () => host.remove() };
+}
+
+/**
  * Generates an A4 PDF Blob from a DOM element (the .doc element)
  */
 export async function generateInvoicePdf(element: HTMLElement): Promise<Blob> {
-  const canvas = await html2canvas(element, {
-    scale: 2, // 2x scale for sharp text and crisp logos
-    useCORS: true,
-    logging: false,
-    backgroundColor: "#ffffff",
-  });
-
-  const imgData = canvas.toDataURL("image/jpeg", 0.95);
-  const pdf = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-
-  const pdfWidth = 210;
-  const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-
-  // shrink a page taller than A4 so its bottom is not cut off
-  const fit = Math.min(1, 297 / pdfHeight);
-  pdf.addImage(imgData, "JPEG", (pdfWidth * (1 - fit)) / 2, 0, pdfWidth * fit, pdfHeight * fit);
+  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const { pages, done } = paginate(element);
+  try {
+    for (const [i, page] of pages.entries()) {
+      const canvas = await html2canvas(page, {
+        scale: 2, // 2x scale for sharp text and crisp logos
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff",
+        windowWidth: 1200, // same layout from a phone as from a computer
+        onclone: copyStyles,
+      });
+      const width = 210;
+      const height = (canvas.height * width) / canvas.width;
+      // shrink a page taller than A4 so its bottom is not cut off
+      const fit = Math.min(1, 297 / height);
+      if (i > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", (width * (1 - fit)) / 2, 0, width * fit, height * fit);
+    }
+  } finally {
+    done();
+  }
   return pdf.output("blob");
 }
 

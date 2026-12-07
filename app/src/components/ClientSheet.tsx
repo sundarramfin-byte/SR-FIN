@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal } from "./ui";
 import { Letterhead, PageDecor } from "./Letterhead";
+import { DownloadPdfButton } from "./DownloadPdfButton";
 import { ageFrom } from "../lib/format";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -86,7 +87,12 @@ export default function ClientSheet({ onClose, name, cell, company, applicant, c
 
   return (
     <Modal title="Client information sheet" onClose={onClose}
-      actions={<button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>}>
+      actions={
+        <>
+          <DownloadPdfButton filename={`ClientSheet-${name}.pdf`} />
+          <button className="btn secondary sm" onClick={() => window.print()}>Print</button>
+        </>
+      }>
       <div className="no-print" style={{ padding: "14px 20px", display: "flex", gap: 12, flexWrap: "wrap", background: "#fff", borderBottom: "1px solid var(--border)" }}>
         <label className="f" style={{ flex: "1 1 240px" }}>
           <span className="lbl">DSA / loan file</span>

@@ -534,6 +534,8 @@ select { cursor: pointer; }
   .doc.client-sheet { display: block !important; }
   /* slightly tighter rows keep the customer invoice on one page */
   .doc.invoice th, .doc.invoice td { padding: 3.5px 7px !important; }
+  .doc.invoice .meta { margin-bottom: 6px; }
+  .doc.invoice .sign { padding-top: 6px !important; }
 }
 .doc-head {
   display: flex;

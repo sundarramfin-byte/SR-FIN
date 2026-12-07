@@ -8,6 +8,7 @@ import { Letterhead, PageDecor } from "../components/Letterhead";
 import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
 import { LOAN_TYPES } from "../lib/charges";
+import { DownloadPdfButton } from "../components/DownloadPdfButton";
 import { CHANNELS, codeFor, PAYOUT_BANKS, THAWA_ADDRESS, THAWA_NAME } from "../lib/payoutBank";
 import type { Channel } from "../lib/payoutBank";
 
@@ -447,7 +448,8 @@ function Preview({ b, onClose }: { b: NonNullable<ReturnType<typeof useQuery<typ
       <>
         <button type="button" className={`btn sm ${eSign ? "primary" : "secondary"}`} aria-pressed={eSign} onClick={() => setESign(true)}>🖋️ e-Sign</button>
         <button type="button" className={`btn sm ${eSign ? "secondary" : "primary"}`} aria-pressed={!eSign} onClick={() => setESign(false)}>📝 Blank (pen sign)</button>
-        <button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>
+        <DownloadPdfButton filename={`BankInvoice-${b.invoiceNo}.pdf`} />
+        <button className="btn secondary sm" onClick={() => window.print()}>Print</button>
       </>
     }>
       {eSign && noSignature && (

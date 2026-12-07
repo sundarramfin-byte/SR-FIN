@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
 import { Letterhead, SignBlock, PageDecor } from "../components/Letterhead";
+import { DownloadPdfButton } from "../components/DownloadPdfButton";
 import { Empty, Fld, Modal, PageHead, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { PAYMENT_METHODS } from "../lib/charges";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
@@ -202,7 +203,8 @@ function PaymentPreview({ kind, row, onClose }: { kind: "receipt" | "voucher"; r
       <>
         <button type="button" className={`btn sm ${eSign ? "primary" : "secondary"}`} aria-pressed={eSign} onClick={() => setESign(true)}>🖋️ e-Sign</button>
         <button type="button" className={`btn sm ${eSign ? "secondary" : "primary"}`} aria-pressed={!eSign} onClick={() => setESign(false)}>📝 Blank (pen sign)</button>
-        <button className="btn secondary sm" onClick={() => window.print()}>Print / Save PDF</button>
+        <DownloadPdfButton filename={`${isReceipt ? "Receipt" : "Voucher"}-${row.no}.pdf`} />
+        <button className="btn secondary sm" onClick={() => window.print()}>Print</button>
       </>
     }>
       {eSign && noSignature && (
