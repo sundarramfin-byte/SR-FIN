@@ -23,9 +23,14 @@ export function Letterhead({ title, children }: { title?: string; children?: Rea
   );
 }
 
-/** Faint company logo in the middle of a printed page. Place it inside the .doc element. */
-export function Watermark() {
-  return <img className="doc-watermark" src="/logo-transparent.png" alt="" aria-hidden="true" />;
+/** Page border in the logo colours and a faint logo in the middle. Place it inside the .doc element. */
+export function PageDecor() {
+  return (
+    <>
+      <div className="doc-frame" aria-hidden="true" />
+      <img className="doc-watermark" src="/logo-transparent.png" alt="" aria-hidden="true" />
+    </>
+  );
 }
 
 export function SignBlock({ showESign = false, signer, gap = "auto" }: {

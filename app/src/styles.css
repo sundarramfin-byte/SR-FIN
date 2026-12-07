@@ -503,9 +503,32 @@ select { cursor: pointer; }
   opacity: 0.08;
   pointer-events: none;
 }
+/* double border: logo blue outside, logo yellow inside */
+.doc-frame {
+  position: absolute;
+  top: 6mm;
+  right: 6mm;
+  bottom: 6mm;
+  left: 6mm;
+  border: 3px solid #012245;
+  pointer-events: none;
+}
+.doc-frame::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  left: 2px;
+  border: 2px solid #df9903;
+}
 @media print {
-  /* fixed = repeated in the centre of every printed page */
-  .doc-watermark { position: fixed; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* fixed = repeated on every printed page */
+  .doc-watermark, .doc-frame { position: fixed; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .doc-frame { top: 0; right: 0; bottom: 0; left: 0; }
+  /* repeat the page padding after a page break, so rows never sit on the border */
+  .doc:has(.doc-frame) { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .doc.client-sheet { display: block !important; }
 }
 .doc-head {
   display: flex;

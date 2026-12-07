@@ -22,7 +22,9 @@ export async function generateInvoicePdf(element: HTMLElement): Promise<Blob> {
   const pdfWidth = 210;
   const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
 
-  pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
+  // shrink a page taller than A4 so its bottom is not cut off
+  const fit = Math.min(1, 297 / pdfHeight);
+  pdf.addImage(imgData, "JPEG", (pdfWidth * (1 - fit)) / 2, 0, pdfWidth * fit, pdfHeight * fit);
   return pdf.output("blob");
 }
 

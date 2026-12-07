@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal } from "./ui";
-import { Letterhead, Watermark } from "./Letterhead";
+import { Letterhead, PageDecor } from "./Letterhead";
 import { ageFrom } from "../lib/format";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -106,7 +106,7 @@ export default function ClientSheet({ onClose, name, cell, company, applicant, c
       </div>
       <div className="print-area">
         <div className="doc client-sheet">
-          <Watermark />
+          <PageDecor />
           <Letterhead />
           <table className="cs head">
             <tbody>

@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Letterhead, SignBlock, Watermark } from "../components/Letterhead";
+import { Letterhead, SignBlock, PageDecor } from "../components/Letterhead";
 import { fmtDate, inr } from "../lib/format";
 import type { InvoiceLine } from "../lib/charges";
 import { downloadInvoicePdf, shareInvoicePdf } from "../lib/pdf";
@@ -181,7 +181,7 @@ export default function PublicInvoice() {
       {/* A4 Sheet Container */}
       <div className="print-area" style={{ background: "transparent", padding: 0 }}>
         <div className="doc" ref={docRef}>
-          <Watermark />
+          <PageDecor />
           <Letterhead title="INVOICE (CUSTOMER COPY)">
             <div className="meta">
               <div>

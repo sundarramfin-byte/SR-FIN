@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
-import { Letterhead, SignBlock, Watermark } from "../components/Letterhead";
+import { Letterhead, SignBlock, PageDecor } from "../components/Letterhead";
 import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { buildInvoiceLines, GROUPS, type InvoiceLine } from "../lib/charges";
 import { fmtDate, inr, today } from "../lib/format";
@@ -425,7 +425,7 @@ function InvoicePreview({ id, initialMode = "customer", onClose }: { id: Id<"inv
       }>
       <div className="print-area">
         <div className="doc" ref={docRef}>
-          <Watermark />
+          <PageDecor />
           <Letterhead title={mode === "company" ? "INVOICE (COMPANY COPY - DETAILED)" : "INVOICE (CUSTOMER COPY)"}>
             {head}
           </Letterhead>
