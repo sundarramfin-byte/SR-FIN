@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Letterhead, SignBlock } from "../components/Letterhead";
+import { Letterhead, SignBlock, Watermark } from "../components/Letterhead";
 import { fmtDate, inr } from "../lib/format";
 import type { InvoiceLine } from "../lib/charges";
 import { downloadInvoicePdf, shareInvoicePdf } from "../lib/pdf";
@@ -181,6 +181,7 @@ export default function PublicInvoice() {
       {/* A4 Sheet Container */}
       <div className="print-area" style={{ background: "transparent", padding: 0 }}>
         <div className="doc" ref={docRef}>
+          <Watermark />
           <Letterhead title="INVOICE (CUSTOMER COPY)">
             <div className="meta">
               <div>
@@ -253,7 +254,7 @@ export default function PublicInvoice() {
               <br />
               {addrLine}
             </div>
-            <div style={{ textAlign: "right" }}>
+            <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
               <b>BANK DETAILS</b>
               <br />
               ALL PAYMENT / NEFT / RTGS / GPAY
@@ -265,6 +266,8 @@ export default function PublicInvoice() {
               A/c no: {s?.bankAccountNo}
               <br />
               IFSC: {s?.bankIfsc}
+              <br />
+              PAN NO: AYYPK6948B | GST / SGST NO: NIL
             </div>
           </div>
 

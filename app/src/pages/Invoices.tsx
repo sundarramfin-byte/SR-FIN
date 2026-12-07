@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
-import { Letterhead, SignBlock } from "../components/Letterhead";
+import { Letterhead, SignBlock, Watermark } from "../components/Letterhead";
 import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { buildInvoiceLines, GROUPS, type InvoiceLine } from "../lib/charges";
 import { fmtDate, inr, today } from "../lib/format";
@@ -425,6 +425,7 @@ function InvoicePreview({ id, initialMode = "customer", onClose }: { id: Id<"inv
       }>
       <div className="print-area">
         <div className="doc" ref={docRef}>
+          <Watermark />
           <Letterhead title={mode === "company" ? "INVOICE (COMPANY COPY - DETAILED)" : "INVOICE (CUSTOMER COPY)"}>
             {head}
           </Letterhead>
@@ -471,9 +472,9 @@ function InvoicePreview({ id, initialMode = "customer", onClose }: { id: Id<"inv
 
           <div className="meta" style={{ marginTop: 14 }}>
             <div><b>Customer Details:</b><br />Mr. {c?.name}<br />{addrLine}</div>
-            <div style={{ textAlign: "right" }}>
+            <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
               <b>BANK DETAILS</b><br />ALL PAYMENT / NEFT / RTGS / GPAY<br />
-              Bank: {s?.bankName}<br />Branch: {s?.bankBranch}<br />A/c no: {s?.bankAccountNo}<br />IFSC: {s?.bankIfsc}
+              Bank: {s?.bankName}<br />Branch: {s?.bankBranch}<br />A/c no: {s?.bankAccountNo}<br />IFSC: {s?.bankIfsc}<br />PAN NO: AYYPK6948B | GST / SGST NO: NIL
             </div>
           </div>
           <div style={{ margin: "14px 0", padding: "10px", background: "var(--c-primary-light)", borderRadius: 6, fontSize: "0.85rem" }}>
