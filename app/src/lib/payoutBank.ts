@@ -10,6 +10,11 @@ export const PAYOUT_BANKS: Record<Channel, { bankName: string; type: string; bra
 export const THAWA_NAME = "THAWA FINANCIAL SERVICE PVT LTD";
 export const THAWA_ADDRESS = "Old no 21, New No 65, 1st floor Velachery Main road, little mount Saidapet, Chennai - 600 015";
 
+/** DSA name printed for a loan-file channel (SUNDAR RAM FIN | THAWA | ANDRO MEDA). */
+export function dsaNameFor(channel: string | undefined, companyName = "SUNDAR RAM FIN CONSULTANCY [P] LTD") {
+  return channel === "THAWA" ? THAWA_NAME : channel === "ANDRO MEDA" ? "ANDRO MEDA" : companyName;
+}
+
 /** Which bank-code column feeds "CHANNEL DSA CODE": Direct Bank -> SUNDAR RAM FIN code, Thawa -> Thawa code. */
 export function codeFor(channel: Channel, bank?: { sundarRamCode?: string; thawaCode?: string }) {
   if (!bank) return "";

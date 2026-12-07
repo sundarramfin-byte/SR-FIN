@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 
@@ -30,6 +30,43 @@ export function PageDecor() {
       <div className="doc-frame" aria-hidden="true" />
       <img className="doc-watermark" src="/logo-transparent.png" alt="" aria-hidden="true" />
     </>
+  );
+}
+
+/** One line above the customer details of an invoice. */
+export function DsaLine({ name, code }: { name: string; code?: string }) {
+  return (
+    <div className="meta">
+      <div>DSA Name: <b>{name}</b></div>
+      <div>DSA Code: <b>{code}</b></div>
+    </div>
+  );
+}
+
+/** Company account for customer payments, with labels and values in two aligned columns. */
+export function BankDetails() {
+  const s = useQuery(api.settings.get);
+  const rows = [
+    ["Bank", s?.bankName],
+    ["Branch", s?.bankBranch],
+    ["A/c No", s?.bankAccountNo],
+    ["IFSC", s?.bankIfsc],
+    ["PAN No", "AYYPK6948B"],
+    ["GST / SGST No", "NIL"],
+  ];
+  return (
+    <div style={{ whiteSpace: "nowrap" }}>
+      <b>BANK DETAILS</b>
+      <div>All Payment / NEFT / RTGS / GPay</div>
+      <div style={{ display: "grid", gridTemplateColumns: "max-content max-content", columnGap: 10 }}>
+        {rows.map(([label, value]) => (
+          <Fragment key={label}>
+            <span>{label}</span>
+            <span>: {value}</span>
+          </Fragment>
+        ))}
+      </div>
+    </div>
   );
 }
 

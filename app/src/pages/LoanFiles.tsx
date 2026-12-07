@@ -7,7 +7,7 @@ import { CHANNELS, LOAN_TYPES } from "../lib/charges";
 import { fmtDate, inr } from "../lib/format";
 
 type LoanFile = Doc<"loanFiles">;
-const CODE_FOR: Record<string, "sundarRamCode" | "thawaCode" | "andromedaCode"> = {
+export const CODE_FOR: Record<string, "sundarRamCode" | "thawaCode" | "andromedaCode"> = {
   "SUNDAR RAM FIN": "sundarRamCode",
   THAWA: "thawaCode",
   "ANDRO MEDA": "andromedaCode",

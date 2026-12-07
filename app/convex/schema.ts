@@ -132,6 +132,8 @@ export default defineSchema({
     landCost: v.number(),
     constructionCost: v.number(),
     sanctionAmount: v.number(),
+    dsaName: v.optional(v.string()),
+    dsaCode: v.optional(v.string()),
     lines: v.array(
       v.object({
         group: v.string(),

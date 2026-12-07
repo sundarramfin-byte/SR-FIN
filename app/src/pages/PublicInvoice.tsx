@@ -3,7 +3,8 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Letterhead, SignBlock, PageDecor } from "../components/Letterhead";
+import { dsaNameFor } from "../lib/payoutBank";
+import { Letterhead, SignBlock, PageDecor, DsaLine, BankDetails } from "../components/Letterhead";
 import { fmtDate, inr } from "../lib/format";
 import type { InvoiceLine } from "../lib/charges";
 import { downloadInvoicePdf, shareInvoicePdf } from "../lib/pdf";
@@ -75,7 +76,7 @@ export default function PublicInvoice() {
     );
   }
 
-  const { invoice: inv, customer: c } = data;
+  const { invoice: inv, customer: c, loanFile } = data;
   const addr = c?.currentAddress ?? {};
   const addrLine = [addr.doorNo, addr.villaFlat, addr.street, addr.village, addr.taluk, addr.district, addr.pin]
     .filter(Boolean)
@@ -180,9 +181,10 @@ export default function PublicInvoice() {
 
       {/* A4 Sheet Container */}
       <div className="print-area" style={{ background: "transparent", padding: 0 }}>
-        <div className="doc" ref={docRef}>
+        <div className="doc invoice" ref={docRef}>
           <PageDecor />
           <Letterhead title="INVOICE (CUSTOMER COPY)">
+            <DsaLine name={inv.dsaName ?? dsaNameFor(loanFile?.channel, s?.companyName)} code={inv.dsaCode ?? loanFile?.dsaCode} />
             <div className="meta">
               <div>
                 Customer: <b>{c?.srNo}</b>
@@ -254,21 +256,7 @@ export default function PublicInvoice() {
               <br />
               {addrLine}
             </div>
-            <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <b>BANK DETAILS</b>
-              <br />
-              ALL PAYMENT / NEFT / RTGS / GPAY
-              <br />
-              Bank: {s?.bankName}
-              <br />
-              Branch: {s?.bankBranch}
-              <br />
-              A/c no: {s?.bankAccountNo}
-              <br />
-              IFSC: {s?.bankIfsc}
-              <br />
-              PAN NO: AYYPK6948B | GST / SGST NO: NIL
-            </div>
+            <BankDetails />
           </div>
 
           <div

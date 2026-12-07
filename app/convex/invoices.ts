@@ -19,6 +19,8 @@ const fields = {
   landCost: v.number(),
   constructionCost: v.number(),
   sanctionAmount: v.number(),
+  dsaName: v.optional(v.string()),
+  dsaCode: v.optional(v.string()),
   lines: v.array(lineV),
 };
 
@@ -62,7 +64,8 @@ export const get = query({
     const invoice = await ctx.db.get(id);
     if (!invoice) return null;
     const customer = await ctx.db.get(invoice.customerId);
-    return { invoice, customer };
+    const loanFile = invoice.loanFileId ? await ctx.db.get(invoice.loanFileId) : null;
+    return { invoice, customer, loanFile };
   },
 });
 

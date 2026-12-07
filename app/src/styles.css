@@ -529,6 +529,8 @@ select { cursor: pointer; }
   /* repeat the page padding after a page break, so rows never sit on the border */
   .doc:has(.doc-frame) { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .doc.client-sheet { display: block !important; }
+  /* slightly tighter rows keep the customer invoice on one page */
+  .doc.invoice th, .doc.invoice td { padding: 3.5px 7px !important; }
 }
 .doc-head {
   display: flex;

@@ -3,10 +3,13 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
-import { Letterhead, SignBlock, PageDecor } from "../components/Letterhead";
+import { Letterhead, SignBlock, PageDecor, DsaLine, BankDetails } from "../components/Letterhead";
 import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { buildInvoiceLines, GROUPS, type InvoiceLine } from "../lib/charges";
 import { fmtDate, inr, today } from "../lib/format";
+import { CHANNELS } from "../lib/charges";
+import { dsaNameFor } from "../lib/payoutBank";
+import { CODE_FOR } from "./LoanFiles";
 import { downloadInvoicePdf, shareInvoicePdf } from "../lib/pdf";
 
 export default function Invoices() {
@@ -103,6 +106,12 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
   const [land, setLand] = useState("");
   const [cons, setCons] = useState("");
   const [sanction, setSanction] = useState("");
+  // DSA name and code follow the loan file / bank chosen here, and can still be typed over
+  const banks = useQuery(api.banks.list) ?? [];
+  const settings = useQuery(api.settings.get);
+  const [channel, setChannel] = useState<string>(CHANNELS[0]);
+  const [bankId, setBankId] = useState("");
+  const [dsaCode, setDsaCode] = useState("");
   const [savedLines, setSavedLines] = useState<InvoiceLine[]>([]);
   /** Amounts / modes the user typed over the standard charges (new invoices), keyed by group + particulars. */
   const [typed, setTyped] = useState<Record<string, Partial<InvoiceLine>>>({});
@@ -110,11 +119,23 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
 
   const files = useQuery(api.loanFiles.listByCustomer, customerId ? { customerId: customerId as Id<"customers"> } : "skip") ?? [];
 
+  const codeOf = (ch: string, bid: string) => banks.find((b) => b._id === bid)?.[CODE_FOR[ch]] ?? "";
+  function pickDsa(ch: string, bid: string) {
+    setChannel(ch); setBankId(bid); setDsaCode(codeOf(ch, bid));
+  }
+  function dsaFromFile(f: { channel: string; bankId?: string; dsaCode?: string }) {
+    setChannel(f.channel); setBankId(f.bankId ?? ""); setDsaCode(f.dsaCode || codeOf(f.channel, f.bankId ?? ""));
+  }
+
   if (id && existing && !loaded) {
     const i = existing.invoice;
     setCustomerId(i.customerId); setLoanFileId(i.loanFileId ?? ""); setDate(i.date);
     setPropertyType(i.propertyType ?? "Old"); setLand(String(i.landCost)); setCons(String(i.constructionCost));
     setSanction(String(i.sanctionAmount)); setSavedLines(i.lines); setLoaded(true);
+    const lf = existing.loanFile;
+    // Thawa / Andro Meda have fixed names; any other saved name is our own company
+    setChannel(i.dsaName ? CHANNELS.slice(1).find((ch) => dsaNameFor(ch) === i.dsaName) ?? CHANNELS[0] : lf?.channel ?? CHANNELS[0]);
+    setBankId(lf?.bankId ?? ""); setDsaCode(i.dsaCode ?? lf?.dsaCode ?? "");
   }
 
   const presetApplied = useRef(false);
@@ -125,6 +146,7 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
     presetApplied.current = true;
     const l = f.landCost ?? 0, c = f.constructionCost ?? 0, sn = f.sanctionAmount ?? 0, pt = f.propertyType ?? "Old";
     setLand(String(l)); setCons(String(c)); setSanction(String(sn)); setPropertyType(pt);
+    dsaFromFile(f);
   }, [files, id, presetLoanFileId]);
 
   const landN = toNum(land) ?? 0, consN = toNum(cons) ?? 0, sanN = toNum(sanction) ?? 0;
@@ -135,6 +157,7 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
     if (f) {
       setLand(String(f.landCost ?? 0)); setCons(String(f.constructionCost ?? 0));
       setSanction(String(f.sanctionAmount ?? 0)); setPropertyType(f.propertyType ?? "Old");
+      dsaFromFile(f);
     }
   }
 
@@ -161,6 +184,7 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
         date, customerId: customerId as Id<"customers">,
         loanFileId: (loanFileId || undefined) as Id<"loanFiles"> | undefined,
         propertyType, landCost: landN, constructionCost: consN, sanctionAmount: sanN, lines,
+        dsaName: dsaNameFor(channel, settings?.companyName), dsaCode: dsaCode.trim(),
       };
       if (id) await update({ id, ...payload }); else await create(payload);
       toast.ok("Invoice saved");
@@ -178,6 +202,8 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
             onChange={(val) => {
               setCustomerId(val);
               setLoanFileId("");
+              setBankId("");
+              setDsaCode("");
             }}
             customers={customers}
             placeholder="Type customer name, SR no, mobile..."
@@ -189,6 +215,18 @@ export function InvoiceEditor({ id, onClose, presetCustomerId, presetLoanFileId 
             {files.map((f) => <option key={f._id} value={f._id}>{f.bankName} {f.fileNo}</option>)}
           </select>
         </Fld>
+        <Fld label="DSA name">
+          <select value={channel} onChange={(e) => pickDsa(e.target.value, bankId)}>
+            {CHANNELS.map((ch) => <option key={ch} value={ch}>{dsaNameFor(ch, settings?.companyName)}</option>)}
+          </select>
+        </Fld>
+        <Fld label="Bank (for DSA code)">
+          <select value={bankId} onChange={(e) => pickDsa(channel, e.target.value)}>
+            <option value="">— Select Bank —</option>
+            {banks.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
+          </select>
+        </Fld>
+        <Fld label="DSA code (auto from bank)"><input value={dsaCode} onChange={(e) => setDsaCode(e.target.value)} /></Fld>
         <Fld label="Date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label="Property type">
           <select value={propertyType} onChange={(e) => setPropertyType(e.target.value)}><option>Old</option><option>New</option></select>
@@ -286,7 +324,7 @@ function InvoicePreview({ id, initialMode = "customer", onClose }: { id: Id<"inv
   const toast = useToast();
 
   if (!data) return null;
-  const { invoice: inv, customer: c } = data;
+  const { invoice: inv, customer: c, loanFile } = data;
   const addr = c?.currentAddress ?? {};
   const addrLine = [addr.doorNo, addr.villaFlat, addr.street, addr.village, addr.taluk, addr.district, addr.pin].filter(Boolean).join(", ");
   const filename = `Invoice-${inv.invoiceNo}-${(c?.name || "Customer").replace(/[\s\W]+/g, "-")}.pdf`;
@@ -329,6 +367,7 @@ function InvoicePreview({ id, initialMode = "customer", onClose }: { id: Id<"inv
 
   const head = (
     <>
+      <DsaLine name={inv.dsaName ?? dsaNameFor(loanFile?.channel, s?.companyName)} code={inv.dsaCode ?? loanFile?.dsaCode} />
       <div className="meta">
         <div>Customer: <b>{c?.srNo}</b><br />Applicant: <b>{c?.name}</b><br />Type of Loan: <b>{c?.customerType ?? "Home Loan"}</b></div>
         <div style={{ textAlign: "right" }}>Invoice No: <b>{inv.invoiceNo}</b><br />Date: {fmtDate(inv.date)}<br />Property: <b>{inv.propertyType ?? "Old / New"}</b></div>
@@ -424,7 +463,7 @@ function InvoicePreview({ id, initialMode = "customer", onClose }: { id: Id<"inv
         </div>
       }>
       <div className="print-area">
-        <div className="doc" ref={docRef}>
+        <div className="doc invoice" ref={docRef}>
           <PageDecor />
           <Letterhead title={mode === "company" ? "INVOICE (COMPANY COPY - DETAILED)" : "INVOICE (CUSTOMER COPY)"}>
             {head}
@@ -472,10 +511,7 @@ function InvoicePreview({ id, initialMode = "customer", onClose }: { id: Id<"inv
 
           <div className="meta" style={{ marginTop: 14 }}>
             <div><b>Customer Details:</b><br />Mr. {c?.name}<br />{addrLine}</div>
-            <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <b>BANK DETAILS</b><br />ALL PAYMENT / NEFT / RTGS / GPAY<br />
-              Bank: {s?.bankName}<br />Branch: {s?.bankBranch}<br />A/c no: {s?.bankAccountNo}<br />IFSC: {s?.bankIfsc}<br />PAN NO: AYYPK6948B | GST / SGST NO: NIL
-            </div>
+            <BankDetails />
           </div>
           <div style={{ margin: "14px 0", padding: "10px", background: "var(--c-primary-light)", borderRadius: 6, fontSize: "0.85rem" }}>
             <b>SELF DECLARATION:</b><br />
