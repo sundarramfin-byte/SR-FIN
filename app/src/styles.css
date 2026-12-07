@@ -492,6 +492,21 @@ select { cursor: pointer; }
   display: flex;
   flex-direction: column;
 }
+/* logo watermark: drawn over the page, faint enough to read through, so shaded cells don't hide it */
+.doc:has(.doc-watermark) { position: relative; }
+.doc-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60%;
+  transform: translate(-50%, -50%);
+  opacity: 0.08;
+  pointer-events: none;
+}
+@media print {
+  /* fixed = repeated in the centre of every printed page */
+  .doc-watermark { position: fixed; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 .doc-head {
   display: flex;
   gap: 16px;

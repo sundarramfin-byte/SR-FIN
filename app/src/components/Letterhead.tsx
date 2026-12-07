@@ -23,6 +23,11 @@ export function Letterhead({ title, children }: { title?: string; children?: Rea
   );
 }
 
+/** Faint company logo in the middle of a printed page. Place it inside the .doc element. */
+export function Watermark() {
+  return <img className="doc-watermark" src="/logo-transparent.png" alt="" aria-hidden="true" />;
+}
+
 export function SignBlock({ showESign = false, signer, gap = "auto" }: {
   showESign?: boolean;
   /** Name printed under the customer signature line. */

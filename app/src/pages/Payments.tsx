@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { CustomerCombobox } from "../components/CustomerCombobox";
-import { Letterhead, SignBlock } from "../components/Letterhead";
+import { Letterhead, SignBlock, Watermark } from "../components/Letterhead";
 import { Empty, Fld, Modal, PageHead, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { PAYMENT_METHODS } from "../lib/charges";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
@@ -210,6 +210,7 @@ function PaymentPreview({ kind, row, onClose }: { kind: "receipt" | "voucher"; r
       )}
       <div className="print-area">
         <div className="doc doc-lg">
+          <Watermark />
           <Letterhead title={isReceipt ? "RECEIPT" : "VOUCHER"}>
             <div className="meta">
               <div>{isReceipt ? "CUSTOMER NAME" : "PAYEE"}: <b>{row.who}</b><br />CELL NO: {row.cell}</div>

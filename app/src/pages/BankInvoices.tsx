@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { LoanFileCombobox } from "../components/CustomerCombobox";
-import { Letterhead } from "../components/Letterhead";
+import { Letterhead, Watermark } from "../components/Letterhead";
 import { Badge, Empty, Fld, Modal, PageHead, toNum, useToast, DateInput, useSaveGuard } from "../components/ui";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
 import { LOAN_TYPES } from "../lib/charges";
@@ -455,6 +455,7 @@ function Preview({ b, onClose }: { b: NonNullable<ReturnType<typeof useQuery<typ
       )}
       <div className="print-area">
         <div className="doc">
+          <Watermark />
           <Letterhead title="LOAN SANCTION & DISBURSEMENT REPORT" />
           <table>
             <tbody>
