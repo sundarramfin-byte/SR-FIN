@@ -27,6 +27,9 @@ export function Letterhead({ title, children }: { title?: string; children?: Rea
 export function PageDecor() {
   return (
     <>
+      {/* No paper margin = the browser has nowhere to print the web address, date or title.
+          Only while a document is open; the margin is rebuilt as padding in styles.css. */}
+      <style>{"@page { size: A4 portrait; margin: 0; }"}</style>
       <div className="doc-frame" aria-hidden="true" />
       <img className="doc-watermark" src="/logo-transparent.png" alt="" aria-hidden="true" />
     </>

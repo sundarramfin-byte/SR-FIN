@@ -525,7 +525,10 @@ select { cursor: pointer; }
 @media print {
   /* fixed = repeated on every printed page */
   .doc-watermark, .doc-frame { position: fixed; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .doc-frame { top: 0; right: 0; bottom: 0; left: 0; }
+  /* the 10mm / 12mm paper margin now lives inside the page (see PageDecor) */
+  .doc-frame { top: 10mm; right: 12mm; bottom: 10mm; left: 12mm; }
+  .doc-watermark { width: 54%; }
+  .doc:has(.doc-frame) { min-height: 296mm !important; padding: 14mm 18mm !important; }
   /* repeat the page padding after a page break, so rows never sit on the border */
   .doc:has(.doc-frame) { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .doc.client-sheet { display: block !important; }
