@@ -149,7 +149,8 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
   const [dsaCode, setDsaCode] = useState("");
   const [clusterName, setCluster] = useState("Ram");
   const [region, setRegion] = useState("CHENNAI");
-  const [branch, setBranch] = useState("CHENNAI");
+  const [branch, setBranch] = useState(defaultChannel === "THAWA" ? "CHENNAI" : "");
+  const [bankGst, setBankGst] = useState("");
   const [branchCode, setBranchCode] = useState(THAWA_BRANCH_CODE);
   const [partner, setPartner] = useState("Yes");
   const [membershipNo, setMembershipNo] = useState(THAWA_MEMBERSHIP_NO);
@@ -177,6 +178,7 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
 
   function handleChannelSwitch(ch: Channel) {
     setChannel(ch);
+    if (!dirty.branch) setBranch(ch === "THAWA" ? "CHENNAI" : "");
     if (ch === "THAWA") {
       setTo(THAWA_NAME);
       setAddr(THAWA_ADDRESS);
@@ -196,6 +198,7 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
     setDisbDate(f.disbursementDate ?? "");
     setDisb(String(f.disbursementAmount ?? ""));
     if (f.clusterName && !dirty.clusterName) setCluster(f.clusterName);
+    if (f.branch && !dirty.branch) setBranch(f.branch);
     if (f.bankId) {
       setSelectedBankId(f.bankId);
       if (channel === "Direct Bank") setTo(f.bankName ?? "");
@@ -243,7 +246,8 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
         dsaCode: dsaCode || undefined,
         clusterName: clusterName || undefined,
         region: region || undefined,
-        branch: channel === "THAWA" ? branch || undefined : undefined,
+        branch: branch || undefined,
+        bankGst: bankGst.trim() || undefined,
         branchCode: channel === "THAWA" ? branchCode || undefined : undefined,
         businessPartner: channel === "THAWA" ? partner : undefined,
         membershipNo: channel === "THAWA" ? membershipNo || undefined : undefined,
@@ -311,8 +315,12 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
           </select>
         </Fld>
 
+        <Fld label="Branch name"><input value={branch} onChange={(e) => { setBranch(e.target.value); mark("branch"); }} /></Fld>
+        <Fld label="Region name / place"><input value={region} onChange={(e) => setRegion(e.target.value)} /></Fld>
+        <Fld label="Bank GST no"><input value={bankGst} onChange={(e) => setBankGst(e.target.value.toUpperCase())} /></Fld>
         <Fld label="Invoice date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label="Business month (YYYY-MM)"><input type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></Fld>
+        <Fld label="Cluster name"><input value={clusterName} onChange={(e) => { setCluster(e.target.value); mark("clusterName"); }} /></Fld>
         <Fld label="DSA name">
           <select value={dsaName} onChange={(e) => { setDsaName(e.target.value); mark("dsaName"); }}>
             <option value="">—</option>
@@ -320,14 +328,11 @@ function Editor({ defaultChannel = "Direct Bank", onClose }: { defaultChannel?: 
             {dsaName && !DSA_NAMES.includes(dsaName) && <option>{dsaName}</option>}
           </select>
         </Fld>
+        <Fld label="Channel DSA code (auto from bank)"><input value={dsaCode} onChange={(e) => { setDsaCode(e.target.value); mark("dsaCode"); }} /></Fld>
         <Fld label="Contact no"><input value={contactNo} onChange={(e) => { setContact(e.target.value); mark("contactNo"); }} /></Fld>
         <Fld label="Email ID"><input value={email} onChange={(e) => { setEmail(e.target.value); mark("email"); }} /></Fld>
-        <Fld label="Channel DSA code (auto from bank)"><input value={dsaCode} onChange={(e) => { setDsaCode(e.target.value); mark("dsaCode"); }} /></Fld>
-        <Fld label="Cluster name"><input value={clusterName} onChange={(e) => { setCluster(e.target.value); mark("clusterName"); }} /></Fld>
-        <Fld label="Region name / place"><input value={region} onChange={(e) => setRegion(e.target.value)} /></Fld>
         {channel === "THAWA" && (
           <>
-            <Fld label="Branch name"><input value={branch} onChange={(e) => setBranch(e.target.value)} /></Fld>
             <Fld label="Branch code"><input value={branchCode} onChange={(e) => setBranchCode(e.target.value)} /></Fld>
             <Fld label="Are you a Business Partner?">
               <select value={partner} onChange={(e) => setPartner(e.target.value)}>
@@ -466,13 +471,14 @@ function Preview({ b, onClose }: { b: NonNullable<ReturnType<typeof useQuery<typ
               {row("INVOICE DATE", fmtDate(b.date))}
               {row("BUSINESS FOR THE MONTH OF", b.month)}
               {row("BANK NAME", b.bankName || "—")}
+              {row("BRANCH NAME", b.branch || "—")}
+              {row("REGION NAME / PLACE", b.region ?? "CHENNAI")}
+              {row("BANK GST NO", b.bankGst || "—")}
+              {row("CLUSTER NAME", b.clusterName ?? "")}
               {row("DSA Name", b.dsaName ?? s?.directorName ?? "")}
+              {row("CHANNEL DSA CODE", b.dsaCode ?? "")}
               {row("Contact No", b.contactNo ?? s?.phone ?? "")}
               {row("Email ID", b.email ?? s?.email ?? "")}
-              {row("CHANNEL DSA CODE", b.dsaCode ?? "")}
-              {row("CLUSTER NAME", b.clusterName ?? "")}
-              {row("REGION NAME / PLACE", b.region ?? "CHENNAI")}
-              {ch === "THAWA" && row("BRANCH NAME", b.branch)}
               {ch === "THAWA" && row("BRANCH CODE", b.branchCode)}
               {ch === "THAWA" && row("ARE YOU A BUSINESS PARTNER", b.businessPartner)}
               {ch === "THAWA" && row("IF NO, MENTION YOUR THAWA MEMBERSHIP NUMBER", b.membershipNo)}

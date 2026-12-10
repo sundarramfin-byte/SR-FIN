@@ -165,6 +165,7 @@ export default defineSchema({
     region: v.optional(v.string()),
     branch: v.optional(v.string()),
     branchCode: v.optional(v.string()),
+    bankGst: v.optional(v.string()),
     businessPartner: v.optional(v.string()),
     membershipNo: v.optional(v.string()),
     toEntity: v.string(), // bank / aggregator name
