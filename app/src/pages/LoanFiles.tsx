@@ -5,6 +5,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { DateInput, Fld, Modal, toNum, useToast, useSaveGuard } from "../components/ui";
 import { CHANNELS, LOAN_TYPES } from "../lib/charges";
 import { fmtDate, inr } from "../lib/format";
+import { dsaNameFor } from "../lib/payoutBank";
 
 type LoanFile = Doc<"loanFiles">;
 export const CODE_FOR: Record<string, "sundarRamCode" | "thawaCode" | "andromedaCode"> = {
@@ -17,6 +18,7 @@ export default function LoanFiles({ customerId }: { customerId: Id<"customers"> 
   const files = useQuery(api.loanFiles.listByCustomer, { customerId });
   const remove = useMutation(api.loanFiles.remove);
   const toast = useToast();
+  const settings = useQuery(api.settings.get);
   const [editing, setEditing] = useState<LoanFile | "new" | null>(null);
 
   return (
@@ -24,12 +26,12 @@ export default function LoanFiles({ customerId }: { customerId: Id<"customers"> 
       <div className="table-wrap" style={{ marginBottom: 10 }}>
         <table className="t">
           <thead>
-            <tr><th>Channel</th><th>Bank</th><th>File no</th><th>Loan type</th><th>Sanction</th><th>Disbursed</th><th /></tr>
+            <tr><th>DSA name</th><th>Bank</th><th>File no</th><th>Loan type</th><th>Sanction</th><th>Disbursed</th><th /></tr>
           </thead>
           <tbody>
             {(files ?? []).map((f) => (
               <tr key={f._id}>
-                <td>{f.channel}</td>
+                <td>{dsaNameFor(f.channel, settings?.companyName)}</td>
                 <td>{f.bankName}</td>
                 <td>{f.fileNo}</td>
                 <td>{f.loanType}</td>
@@ -59,6 +61,7 @@ export function LoanFileModal({ customerId, file, onClose }: {
   onClose: () => void;
 }) {
   const banks = useQuery(api.banks.list) ?? [];
+  const settings = useQuery(api.settings.get);
   const save = useMutation(api.loanFiles.save);
   const toast = useToast();
   const s = (x?: string | number) => (x === undefined ? "" : String(x));
@@ -143,9 +146,9 @@ export function LoanFileModal({ customerId, file, onClose }: {
     <Modal title={file ? "Edit loan file" : "New loan file"} onClose={onClose}
       footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(submit)}>{guard.busy ? "Saving…" : "Save"}</button>}>
       <div className="grid">
-        <Fld label="DSA / Channel">
+        <Fld label="DSA name">
           <select value={f.channel} onChange={(e) => pick(e.target.value, f.bankId)}>
-            {CHANNELS.map((c) => <option key={c}>{c}</option>)}
+            {CHANNELS.map((c) => <option key={c} value={c}>{dsaNameFor(c, settings?.companyName)}</option>)}
           </select>
         </Fld>
         <Fld label="Bank name">
