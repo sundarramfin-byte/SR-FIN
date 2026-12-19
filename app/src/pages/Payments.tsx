@@ -12,7 +12,7 @@ import { amountInWords, fmtDate, inr, today } from "../lib/format";
 type Line = { method: string; reference?: string; particulars: string; amount: number };
 const blank = (): Line => ({ method: "GPay", reference: "", particulars: "", amount: 0 });
 
-type DocRow = {
+export type DocRow = {
   _id: string;
   no: string;
   date: string;
@@ -21,6 +21,9 @@ type DocRow = {
   lines: Line[];
   total: number;
   cancelled: boolean;
+  customerId?: string;
+  invoiceId?: string;
+  payee?: string;
 };
 
 /** One page component serves both Receipt (money in) and Voucher (money out). */
@@ -32,11 +35,12 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
   const cancelV = useMutation(api.vouchers.cancel);
   const toast = useToast();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<DocRow | null>(null);
   const [view, setView] = useState<DocRow | null>(null);
 
   const rows: DocRow[] = isReceipt
-    ? (receipts ?? []).map((r) => ({ _id: r._id, no: r.receiptNo, date: r.date, who: r.srNo ? `${r.srNo} – ${r.customerName}` : r.customerName, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled }))
-    : (vouchers ?? []).map((r) => ({ _id: r._id, no: r.voucherNo, date: r.date, who: r.payee, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled }));
+    ? (receipts ?? []).map((r) => ({ _id: r._id, no: r.receiptNo, date: r.date, who: r.srNo ? `${r.srNo} – ${r.customerName}` : r.customerName, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled, customerId: r.customerId, invoiceId: r.invoiceId }))
+    : (vouchers ?? []).map((r) => ({ _id: r._id, no: r.voucherNo, date: r.date, who: r.payee, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled, customerId: r.customerId, payee: r.payee }));
 
   const removeR = useMutation(api.receipts.remove);
   const removeV = useMutation(api.vouchers.remove);
@@ -64,6 +68,7 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
                 <td className="r">{inr(r.total)}</td>
                 <td className="r">
                   <button className="btn secondary sm" onClick={() => setView(r)}>View / Print</button>{" "}
+                  <button className="btn secondary sm" onClick={() => setEditing(r)}>Edit</button>{" "}
                   {!r.cancelled && <button className="btn danger sm" onClick={() => cancel(r._id)}>Cancel</button>}{" "}
                   <button className="btn danger sm" onClick={() => del(r)}>Delete</button>
                 </td>
@@ -74,13 +79,16 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
         {rows.length === 0 && <Empty text={`No ${kind}s yet.`} />}
       </div>
       {adding && <PaymentEditor kind={kind} onClose={() => setAdding(false)} />}
+      {editing && <PaymentEditor kind={kind} existing={editing} onClose={() => setEditing(null)} />}
       {view && <PaymentPreview kind={kind} row={view} onClose={() => setView(null)} />}
     </>
   );
 }
 
-export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId }: {
+export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId, existing }: {
   kind: "receipt" | "voucher";
+  /** When given, the form edits this saved receipt / voucher instead of creating one. */
+  existing?: DocRow;
   onClose: () => void;
   /** Open already filled for this customer / invoice (from the customer page). */
   presetCustomerId?: Id<"customers">;
@@ -99,13 +107,15 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
     .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
   const createR = useMutation(api.receipts.create);
   const createV = useMutation(api.vouchers.create);
+  const updateR = useMutation(api.receipts.update);
+  const updateV = useMutation(api.vouchers.update);
   const toast = useToast();
 
-  const [date, setDate] = useState(today());
-  const [customerId, setCustomerId] = useState<string>(presetCustomerId ?? "");
-  const [invoiceId, setInvoiceId] = useState<string>(presetInvoiceId ?? "");
-  const [payee, setPayee] = useState("");
-  const [lines, setLines] = useState<Line[]>([blank()]);
+  const [date, setDate] = useState(existing?.date ?? today());
+  const [customerId, setCustomerId] = useState<string>(existing?.customerId ?? presetCustomerId ?? "");
+  const [invoiceId, setInvoiceId] = useState<string>(existing?.invoiceId ?? presetInvoiceId ?? "");
+  const [payee, setPayee] = useState(existing?.payee ?? "");
+  const [lines, setLines] = useState<Line[]>(existing ? existing.lines.map((l) => ({ ...l })) : [blank()]);
 
   /** Choosing an invoice fills an empty first line with the balance still due. */
   function pickInvoice(iid: string) {
@@ -139,20 +149,24 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
         .map((l) => ({ ...l, reference: l.reference || undefined }));
       if (isReceipt) {
         if (!customerId) throw new Error("Select a customer");
-        await createR({ date, customerId: customerId as Id<"customers">, invoiceId: (invoiceId || undefined) as Id<"invoices"> | undefined, lines: cleaned });
+        const rec = { date, customerId: customerId as Id<"customers">, invoiceId: (invoiceId || undefined) as Id<"invoices"> | undefined, lines: cleaned };
+        if (existing) await updateR({ id: existing._id as Id<"receipts">, ...rec });
+        else await createR(rec);
       } else {
-        await createV({
-          date, payee: payee || cust?.name || "", cell: cust?.cell,
+        const vou = {
+          date, payee: payee || cust?.name || "", cell: cust?.cell ?? existing?.cell,
           customerId: (customerId || undefined) as Id<"customers"> | undefined, lines: cleaned,
-        });
+        };
+        if (existing) await updateV({ id: existing._id as Id<"vouchers">, ...vou });
+        else await createV(vou);
       }
-      toast.ok(`${isReceipt ? "Receipt" : "Voucher"} saved`);
+      toast.ok(`${isReceipt ? "Receipt" : "Voucher"} ${existing ? "updated" : "saved"}`);
       onClose();
     } catch (e) { toast.err(e); }
   }
 
   return (
-    <Modal title={`New ${kind}`} onClose={onClose} footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(save)}>{guard.busy ? "Saving…" : "Save"}</button>}>
+    <Modal title={existing ? `Edit ${existing.no}` : `New ${kind}`} onClose={onClose} footer={<button className="btn primary lg" disabled={guard.busy} onClick={() => guard.run(save)}>{guard.busy ? "Saving…" : "Save"}</button>}>
       <div className="grid" style={{ marginBottom: 14 }}>
         <Fld label="Date"><DateInput value={date} onChange={setDate} /></Fld>
         <Fld label={isReceipt ? "Customer (Type to search)" : "Customer (optional)"}>

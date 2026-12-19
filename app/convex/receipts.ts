@@ -49,6 +49,23 @@ export const create = mutation({
   },
 });
 
+export const update = mutation({
+  args: {
+    id: v.id("receipts"),
+    date: v.string(),
+    customerId: v.id("customers"),
+    invoiceId: v.optional(v.id("invoices")),
+    lines: paymentLines,
+  },
+  handler: async (ctx, { id, ...args }) => {
+    const r = await ctx.db.get(id);
+    if (!r) throw new Error("Receipt not found");
+    const lines = check(args.lines);
+    await ctx.db.patch(id, { ...args, lines, total: sumLines(lines) });
+    await audit(ctx, "update", "receipt", id, r.receiptNo);
+  },
+});
+
 /** Financial documents are never deleted – they are cancelled and keep their number. */
 export const cancel = mutation({
   args: { id: v.id("receipts") },

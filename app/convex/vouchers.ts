@@ -38,6 +38,30 @@ export const create = mutation({
   },
 });
 
+export const update = mutation({
+  args: {
+    id: v.id("vouchers"),
+    date: v.string(),
+    payee: v.string(),
+    cell: v.optional(v.string()),
+    customerId: v.optional(v.id("customers")),
+    lines: paymentLines,
+  },
+  handler: async (ctx, { id, ...args }) => {
+    const r = await ctx.db.get(id);
+    if (!r) throw new Error("Voucher not found");
+    if (!args.payee.trim()) throw new Error("Payee is required");
+    const lines = args.lines.filter((l) => l.amount || l.particulars);
+    if (lines.length === 0) throw new Error("Add at least one line");
+    for (const l of lines) {
+      if (!l.particulars.trim()) throw new Error("Every line needs particulars");
+      if (!(l.amount > 0)) throw new Error("Amounts must be greater than zero");
+    }
+    await ctx.db.patch(id, { ...args, lines, total: sumLines(lines) });
+    await audit(ctx, "update", "voucher", id, r.voucherNo);
+  },
+});
+
 export const cancel = mutation({
   args: { id: v.id("vouchers") },
   handler: async (ctx, { id }) => {

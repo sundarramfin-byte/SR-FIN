@@ -8,7 +8,7 @@ import { fmtDate, inr } from "../lib/format";
 import CustomerForm from "./CustomerForm";
 import { InvoiceEditor } from "./Invoices";
 import LoanFiles, { LoanFileModal } from "./LoanFiles";
-import { PaymentEditor } from "./Payments";
+import { PaymentEditor, type DocRow } from "./Payments";
 
 const TABS = [
   ["overview", "Overview"],
@@ -22,6 +22,7 @@ type ModalState =
   | { kind: "loanFile" }
   | { kind: "invoice"; loanFileId?: Id<"loanFiles"> }
   | { kind: "receipt"; invoiceId?: Id<"invoices"> }
+  | { kind: "editReceipt"; row: DocRow }
   | null;
 
 /** One page per customer: stage, next step, loan files, invoices and receipts, application form. */
@@ -188,12 +189,18 @@ export default function CustomerHub() {
           <PageHead title="Receipts" />
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>Receipt no</th><th>Date</th><th>Particulars</th><th className="r">Amount</th></tr></thead>
+              <thead><tr><th>Receipt no</th><th>Date</th><th>Particulars</th><th className="r">Amount</th><th /></tr></thead>
               <tbody>
                 {receipts.map((r) => (
                   <tr key={r._id} className={r.cancelled ? "cancelled" : ""}>
                     <td><b>{r.receiptNo}</b></td><td>{fmtDate(r.date)}</td>
                     <td>{r.lines.map((l) => l.particulars).join(", ")}</td><td className="r">{inr(r.total)}</td>
+                    <td className="r">
+                      <button className="btn secondary sm" onClick={() => setModal({ kind: "editReceipt", row: {
+                        _id: r._id, no: r.receiptNo, date: r.date, who: r.customerName, cell: r.cell, lines: r.lines,
+                        total: r.total, cancelled: r.cancelled, customerId: r.customerId, invoiceId: r.invoiceId,
+                      } })}>Edit</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -211,6 +218,9 @@ export default function CustomerHub() {
       )}
       {modal?.kind === "receipt" && (
         <PaymentEditor kind="receipt" presetCustomerId={customerId} presetInvoiceId={modal.invoiceId} onClose={() => setModal(null)} />
+      )}
+      {modal?.kind === "editReceipt" && (
+        <PaymentEditor kind="receipt" existing={modal.row} onClose={() => setModal(null)} />
       )}
     </>
   );
