@@ -36,12 +36,12 @@ export const list = query({
   handler: async (ctx, { search, customerType }) => {
     const all = await ctx.db.query("customers").withIndex("by_srSeq").order("desc").take(500);
 
-    let rows = all;
+    let rows = all.filter((c) => !c.standard);
     if (search && search.trim()) {
       const raw = search.trim().toLowerCase();
       const norm = raw.replace(/[\s\-_.]/g, "");
 
-      rows = all.filter((c) => {
+      rows = rows.filter((c) => {
         const nameRaw = (c.name ?? "").toLowerCase();
         const nameNorm = nameRaw.replace(/[\s\-_.]/g, "");
         const srRaw = (c.srNo ?? "").toLowerCase();
@@ -73,6 +73,35 @@ export const list = query({
       referredBy: c.referredBy,
       remarks: c.remarks,
     }));
+  },
+});
+
+/** Fixed payers listed first on every receipt, ahead of the loan customers. */
+export const STANDARD_CUSTOMERS = [
+  { name: "B.S Kannan", cell: "+91 80561 48198" },
+  { name: "K Valli", cell: "+91 97908 96475" },
+];
+
+export const standard = query({
+  args: {},
+  handler: async (ctx) => {
+    const rows = (await ctx.db.query("customers").withIndex("by_srSeq", (q) => q.eq("srSeq", 0)).collect()).filter((c) => c.standard);
+    return STANDARD_CUSTOMERS.flatMap((s) => {
+      const c = rows.find((r) => r.name === s.name);
+      return c ? [{ _id: c._id, srNo: "", name: c.name, cell: c.cell, customerType: "Standard" }] : [];
+    });
+  },
+});
+
+/** Idempotent: creates the standard customers that do not exist yet. */
+export const ensureStandard = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const rows = (await ctx.db.query("customers").withIndex("by_srSeq", (q) => q.eq("srSeq", 0)).collect()).filter((c) => c.standard);
+    for (const s of STANDARD_CUSTOMERS) {
+      if (rows.some((r) => r.name === s.name)) continue;
+      await ctx.db.insert("customers", { ...s, srNo: "", srSeq: 0, customerType: "Salaried", status: "Enquiry", standard: true });
+    }
   },
 });
 

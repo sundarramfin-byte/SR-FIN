@@ -58,6 +58,12 @@ export function buildInvoiceLines(p: {
   ];
 }
 
+/** Particulars offered on every receipt and voucher, on top of the expense heads. */
+export const EXTRA_PARTICULARS = [
+  "All Items", "Miscellaneous Document", "Miscellaneous Expenses", "Miscellaneous Items",
+  "B.S.Kannan Salary", "K Valli Salary",
+];
+
 export const PAYMENT_METHODS = ["GPay", "PhonePe", "NEFT", "Cash", "Cheque", "Current A/c"];
 export const LOAN_TYPES = [
   "Home Loan", "Mortgage Loan", "Plot Loan", "Foreign Education Loan",

@@ -90,6 +90,8 @@ export default defineSchema({
     coEmployment: v.optional(strMap),
     loanRequirement: v.optional(strMap),
     existingLoans: v.optional(v.array(strMap)),
+    /** Fixed payers (the directors) offered first on every receipt; not loan customers. */
+    standard: v.optional(v.boolean()),
   })
     .index("by_srSeq", ["srSeq"])
     .index("by_cell", ["cell"])

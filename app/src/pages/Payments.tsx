@@ -6,7 +6,7 @@ import { CustomerCombobox } from "../components/CustomerCombobox";
 import { Letterhead, SignBlock, PageDecor } from "../components/Letterhead";
 import { DownloadPdfButton } from "../components/DownloadPdfButton";
 import { Empty, Fld, Modal, PageHead, useToast, DateInput, useSaveGuard } from "../components/ui";
-import { PAYMENT_METHODS } from "../lib/charges";
+import { EXTRA_PARTICULARS, PAYMENT_METHODS } from "../lib/charges";
 import { amountInWords, fmtDate, inr, today } from "../lib/format";
 
 type Line = { method: string; reference?: string; particulars: string; amount: number };
@@ -35,7 +35,7 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
   const [view, setView] = useState<DocRow | null>(null);
 
   const rows: DocRow[] = isReceipt
-    ? (receipts ?? []).map((r) => ({ _id: r._id, no: r.receiptNo, date: r.date, who: `${r.srNo} – ${r.customerName}`, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled }))
+    ? (receipts ?? []).map((r) => ({ _id: r._id, no: r.receiptNo, date: r.date, who: r.srNo ? `${r.srNo} – ${r.customerName}` : r.customerName, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled }))
     : (vouchers ?? []).map((r) => ({ _id: r._id, no: r.voucherNo, date: r.date, who: r.payee, cell: r.cell, lines: r.lines, total: r.total, cancelled: r.cancelled }));
 
   const removeR = useMutation(api.receipts.remove);
@@ -87,9 +87,16 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
   presetInvoiceId?: Id<"invoices">;
 }) {
   const isReceipt = kind === "receipt";
-  const customers = useQuery(api.customers.list, {}) ?? [];
+  const standard = useQuery(api.customers.standard);
+  const ensureStandard = useMutation(api.customers.ensureStandard);
+  const loanCustomers = useQuery(api.customers.list, {}) ?? [];
+  // B.S Kannan and K Valli come first on receipts, then every other customer
+  const customers = isReceipt ? [...(standard ?? []), ...loanCustomers] : loanCustomers;
   const invoices = useQuery(api.invoices.list) ?? [];
   const heads = (useQuery(api.expenseHeads.list) ?? []).filter((h) => h.kind === (isReceipt ? "charge" : "expense"));
+  // one entry per name, case ignored, in alphabetical order
+  const particulars = [...new Map([...heads.map((h) => h.name), ...EXTRA_PARTICULARS].map((n) => [n.trim().toLowerCase(), n.trim()])).values()]
+    .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
   const createR = useMutation(api.receipts.create);
   const createV = useMutation(api.vouchers.create);
   const toast = useToast();
@@ -108,6 +115,12 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
       setLines([{ ...lines[0], particulars: `Against invoice ${inv.invoiceNo}`, amount: Math.max(inv.balance, 0) }]);
     }
   }
+  const standardAsked = useRef(false);
+  useEffect(() => {
+    if (!isReceipt || standard === undefined || standard.length >= 2 || standardAsked.current) return;
+    standardAsked.current = true;
+    ensureStandard().catch(toast.err);
+  }, [isReceipt, standard, ensureStandard, toast]);
   const presetDone = useRef(false);
   useEffect(() => {
     if (presetDone.current || !presetInvoiceId) return;
@@ -115,7 +128,6 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
   });
 
   const cust = customers.find((c) => c._id === customerId);
-  const custInvoices = invoices.filter((i) => i.customerId === customerId && i.status !== "Cancelled");
   const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
   const setLine = (i: number, p: Partial<Line>) => setLines((l) => l.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
@@ -155,18 +167,11 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
           />
         </Fld>
         <Fld label="Cell no"><input readOnly className="computed" value={cust?.cell ?? ""} /></Fld>
-        {isReceipt ? (
-          <Fld label="Against invoice (optional)">
-            <select value={invoiceId} onChange={(e) => pickInvoice(e.target.value)}>
-              <option value="">— none —</option>
-              {custInvoices.map((i) => <option key={i._id} value={i._id}>{i.invoiceNo} – balance {inr(i.balance)}</option>)}
-            </select>
-          </Fld>
-        ) : (
+        {!isReceipt && (
           <Fld label="Payee name"><input value={payee} placeholder={cust?.name} onChange={(e) => setPayee(e.target.value)} /></Fld>
         )}
       </div>
-      <datalist id="heads">{heads.map((h) => <option key={h._id} value={h.name} />)}</datalist>
+      <datalist id="heads">{particulars.map((n) => <option key={n} value={n} />)}</datalist>
       <table className="t">
         <thead><tr><th>S.No</th><th>Payment method</th><th>Reference no</th><th>Particulars</th><th className="r">Amount ₹</th><th /></tr></thead>
         <tbody>

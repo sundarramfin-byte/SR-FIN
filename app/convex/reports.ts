@@ -110,7 +110,7 @@ export const dashboard = query({
     const inMs = (t: number) => !ranged || (t >= fromMs! && t <= toMs!);
     const inDate = (d?: string) => !ranged || (!!d && d >= fromDate! && d <= toDate!);
 
-    const customers = (await ctx.db.query("customers").collect()).filter((c) => inMs(c._creationTime));
+    const customers = (await ctx.db.query("customers").collect()).filter((c) => !c.standard && inMs(c._creationTime));
     const loans = (await ctx.db.query("loanFiles").collect()).filter((l) => inMs(l._creationTime));
     const allLoans = await ctx.db.query("loanFiles").collect();
     const bis = (await ctx.db.query("bankInvoices").collect()).filter((b) => inDate(b.date));
