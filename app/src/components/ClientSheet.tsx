@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Modal } from "./ui";
-import { Letterhead, PageDecor } from "./Letterhead";
+import { Modal, useToast } from "./ui";
+import { Letterhead, PageDecor, SignBlock } from "./Letterhead";
 import { DownloadPdfButton } from "./DownloadPdfButton";
-import { ageFrom } from "../lib/format";
+import { ageFrom, fmtDate, today } from "../lib/format";
+import { shareInvoicePdf } from "../lib/pdf";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { companyFields, coEmploymentFields, directorFields, officeBusinessFields } from "../lib/formConfig";
@@ -45,7 +46,7 @@ function Block({ rows }: { rows: Row[] }) {
 }
 
 /** "Client Information Sheet" – the printed application summary. Fills from the form as it stands on screen. */
-export default function ClientSheet({ onClose, name, cell, company, applicant, currentAddress, permanentAddress, employment, coApplicants, references, loanRequirement, existingLoans, companyD, officeDetails, coEmployment, directors, loanFiles }: {
+export default function ClientSheet({ onClose, srNo, type, name, cell, company, applicant, currentAddress, permanentAddress, employment, coApplicants, references, loanRequirement, existingLoans, companyD, officeDetails, coEmployment, directors, loanFiles }: {
   onClose: () => void;
   srNo?: string;
   name: string; cell: string; type: string; company: boolean;
@@ -84,13 +85,41 @@ export default function ClientSheet({ onClose, name, cell, company, applicant, c
     [null, "REFERENCE (RELATION) NAME", r.relation],
   ];
   const mail = (v?: string) => v ?? "";
+  const toast = useToast();
+  const [signMode, setSignMode] = useState<"esign" | "physical">("esign");
+  const [sharing, setSharing] = useState(false);
+  const filename = `ClientSheet-${srNo ?? name}.pdf`.replace(/[^\w.-]+/g, "-");
+  async function share() {
+    const doc = document.querySelector<HTMLElement>(".modal .print-area .doc");
+    if (!doc) return;
+    setSharing(true);
+    try {
+      const res = await shareInvoicePdf(doc, filename, name || "Customer", srNo ?? "", cell, "Client Information Sheet");
+      if (res.method === "download_and_whatsapp") toast.ok("PDF downloaded – attach it in WhatsApp");
+    } catch (e) {
+      toast.err(e);
+    } finally {
+      setSharing(false);
+    }
+  }
 
   return (
     <Modal title="Client information sheet" onClose={onClose}
       actions={
         <>
-          <DownloadPdfButton filename={`ClientSheet-${name}.pdf`} />
-          <button className="btn secondary sm" onClick={() => window.print()}>Print</button>
+          <div className="btn-group" style={{ display: "inline-flex", borderRadius: 6, overflow: "hidden", border: "1px solid var(--c-border)" }}>
+            <button type="button" className={`btn sm ${signMode === "esign" ? "primary" : "secondary"}`} style={{ borderRadius: 0 }}
+              title="Stamps the Director's e-signature" onClick={() => setSignMode("esign")}>
+              🖋️ e-Sign
+            </button>
+            <button type="button" className={`btn sm ${signMode === "physical" ? "primary" : "secondary"}`} style={{ borderRadius: 0 }}
+              title="Leaves the signature blank for a pen signature" onClick={() => setSignMode("physical")}>
+              📝 Blank Sign
+            </button>
+          </div>
+          <DownloadPdfButton filename={filename} />
+          <button type="button" className="btn sm" disabled={sharing} onClick={share}>💬 {sharing ? "Preparing…" : "WhatsApp"}</button>
+          <button className="btn secondary sm" onClick={() => window.print()}>🖨️ Print</button>
         </>
       }>
       <div className="no-print" style={{ padding: "14px 20px", display: "flex", gap: 12, flexWrap: "wrap", background: "#fff", borderBottom: "1px solid var(--border)" }}>
@@ -113,14 +142,16 @@ export default function ClientSheet({ onClose, name, cell, company, applicant, c
       <div className="print-area">
         <div className="doc client-sheet">
           <PageDecor />
-          <Letterhead />
-          <table className="cs head">
-            <tbody>
-              <tr><td className="lb">DSA NAME</td><td className="vl">{dsaName}</td></tr>
-              <tr><td className="lb">DSA CODE</td><td className="vl">{dsaCode}</td></tr>
-            </tbody>
-          </table>
-          <div className="cs-title">Client Information Sheet</div>
+          <Letterhead title="CLIENT INFORMATION SHEET">
+            <div className="meta">
+              <div>DSA Name: <b>{dsaName}</b></div>
+              <div>DSA Code: <b>{dsaCode}</b></div>
+            </div>
+            <div className="meta">
+              <div>Customer: <b>{srNo}</b><br />Applicant: <b>{name}</b><br />Contact: <b>{cell}</b></div>
+              <div style={{ textAlign: "right" }}>Date: <b>{fmtDate(today())}</b><br />Customer Type: <b>{type}</b><br />Loan File: <b>{file?.fileNo || "—"}</b></div>
+            </div>
+          </Letterhead>
           <Block rows={[
             [null, "Purchase Cost", money(loanRequirement.purchaseCost)],
             [null, "Take Over", money(loanRequirement.takeOver || "0")],
@@ -194,6 +225,13 @@ export default function ClientSheet({ onClose, name, cell, company, applicant, c
             ["40", "CREDIT CARD", cards.length ? money(sum(cards, "outstanding")) : ""],
             ["41", "LOANS", loans.length ? money(sum(loans, "outstanding")) : ""],
           ]} />
+          <div className="cs-declare">
+            <b>DECLARATION:</b><br />
+            I / We hereby declare that the information furnished above is true and correct to the best of my / our knowledge,
+            and I / we authorise {s?.companyName ?? "the company"} to verify the same and to share it with banks / financial
+            institutions for the purpose of processing my / our loan application.
+          </div>
+          <SignBlock showESign={signMode === "esign"} signer={name} gap={20} />
         </div>
       </div>
     </Modal>

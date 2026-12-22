@@ -109,20 +109,22 @@ export async function shareInvoicePdf(
   filename: string,
   customerName: string,
   invoiceNo: string,
-  cell?: string
+  cell?: string,
+  /** What is being sent, for the message text. */
+  docLabel = "Invoice"
 ): Promise<{ method: "native" | "download_and_whatsapp" | "cancelled" }> {
   const blob = await generateInvoicePdf(element);
   const file = new File([blob], filename, { type: "application/pdf" });
 
   const cleanCell = (cell ?? "").replace(/\D/g, "");
-  const text = `Dear ${customerName},\n\nPlease find your Invoice No: ${invoiceNo} (Digitally Signed) from SUNDAR RAM FIN CONSULTANCY [P] LTD attached.\n\nThank you for choosing us!`;
+  const text = `Dear ${customerName},\n\nPlease find your ${docLabel}${invoiceNo ? ` No: ${invoiceNo}` : ""} (Digitally Signed) from SUNDAR RAM FIN CONSULTANCY [P] LTD attached.\n\nThank you for choosing us!`;
 
   // 1. Try Native Web Share API with File (Supported on Android, iOS, Windows 11 Chrome/Edge)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({
         files: [file],
-        title: `Invoice ${invoiceNo}`,
+        title: `${docLabel} ${invoiceNo}`.trim(),
         text: text,
       });
       return { method: "native" };

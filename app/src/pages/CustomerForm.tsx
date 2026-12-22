@@ -198,7 +198,7 @@ export default function CustomerForm({ company, embedded }: { company: boolean; 
       <PageHead title={embedded ? "Application details" : isNew ? (company ? "New Self Employed customer" : "New customer") : name}>
         {!embedded && !isNew && data && <><span className="hint">{data.customer.srNo}</span><Badge v={data.customer.status} /></>}
         {!embedded && <button className="btn ghost" onClick={() => nav("/customers")}>← Back to list</button>}
-        <button className="btn secondary md" onClick={() => setSheet(true)}>🖨 Print client sheet</button>
+        <button className="btn secondary md" onClick={() => setSheet(true)}>📥 Download / Print client sheet</button>
         <button className="btn lg" disabled={saving} onClick={save}>{saving ? "Saving…" : isNew ? "Submit" : "Save changes"}</button>
       </PageHead>
 

@@ -1018,6 +1018,8 @@ body, input, select, textarea, button { text-transform: uppercase; }
 .client-sheet .cs td.vl { font-weight: 600; white-space: pre-line; }
 .client-sheet .cs.head td.lb { width: 42%; border: none; background: none; font-weight: 700; padding-left: 0; }
 .client-sheet .cs.head td.vl { border: none; }
+.client-sheet .cs-declare { margin: 12px 0 0; padding: 8px 10px; background: var(--c-primary-light); border-radius: 6px; font-size: 10.5px; break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.client-sheet .sign { break-inside: avoid; page-break-inside: avoid; }
 .client-sheet .cs-title { font-weight: 700; font-size: 12px; margin: 6px 0 4px; }
 @media print {
   .client-sheet .cs { break-inside: avoid; page-break-inside: avoid; }
