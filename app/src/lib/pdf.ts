@@ -26,37 +26,56 @@ async function copyStyles(copy: Document) {
 
 /**
  * Splits a document longer than one page into A4 pages, breaking between its tables.
- * `stretch` lets each page hold more than an A4's height (it is shrunk to fit when drawn).
+ *
+ * Every page is the same A4 sheet: the same padding, border and watermark, drawn at full size.
+ * Only the content is scaled, by one `zoom` for all pages, so page 2 matches page 1.
  */
-function paginate(element: HTMLElement, stretch = 1) {
+function paginate(element: HTMLElement, zoom = 1) {
   const a4 = (element.offsetWidth * 297) / 210;
-  if (element.offsetHeight <= a4 * 1.3) return { pages: [element], done: () => {} }; // shrunk onto one page
-  const limit = a4 * stretch;
+  if (zoom === 1 && element.offsetHeight <= a4 * 1.3) return { pages: [element], done: () => {} }; // shrunk onto one page
 
+  const pad = getComputedStyle(element);
+  const padY = parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom);
+  const padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
+  const room = a4 - padY; // height left for content on each page
   const host = document.createElement("div");
   host.style.cssText = "position:absolute;left:-10000px;top:0";
   document.body.appendChild(host);
   const parts = Array.from(element.children);
   const decor = parts.filter((n) => n.matches(".doc-frame, .doc-watermark"));
-  const pages: HTMLElement[] = [];
+  const pages: { page: HTMLElement; body: HTMLElement }[] = [];
   const addPage = () => {
     const page = element.cloneNode(false) as HTMLElement;
+    page.style.zoom = "";
+    page.style.height = `${a4}px`;
+    page.style.minHeight = `${a4}px`;
+    page.style.overflow = "hidden";
     page.append(...decor.map((n) => n.cloneNode(true)));
+    // laid out wider by 1/zoom, then scaled back down: same width on paper, smaller type
+    const body = document.createElement("div");
+    body.style.cssText = `width:${(element.offsetWidth - padX) / zoom}px;flex:none;display:flex;flex-direction:column;` +
+      `transform:scale(${zoom});transform-origin:0 0;position:relative`;
+    page.appendChild(body);
     host.appendChild(page);
-    pages.push(page);
-    return page;
+    pages.push({ page, body });
+    return body;
   };
-  let page = addPage();
+  let body = addPage();
   for (const part of parts) {
     if (decor.includes(part) || part.tagName === "STYLE") continue;
     const copy = part.cloneNode(true) as HTMLElement;
-    page.appendChild(copy);
-    if (page.offsetHeight > limit + 1 && page.children.length > decor.length + 1) {
-      page = addPage();
-      page.appendChild(copy);
+    body.appendChild(copy);
+    if (body.offsetHeight * zoom > room + 1 && body.children.length > 1) {
+      body = addPage();
+      body.appendChild(copy);
     }
   }
-  return { pages, done: () => host.remove() };
+  for (const { page, body } of pages) {
+    const need = body.offsetHeight * zoom;
+    if (need > room + 1) page.style.height = `${need + padY}px`; // one block taller than a page: shrunk when drawn
+    else body.style.minHeight = `${room / zoom}px`; // the signature still sits at the foot of the last page
+  }
+  return { pages: pages.map((p) => p.page), done: () => host.remove() };
 }
 
 /**
@@ -65,10 +84,10 @@ function paginate(element: HTMLElement, stretch = 1) {
 export async function generateInvoicePdf(element: HTMLElement, maxPages?: number): Promise<Blob> {
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   let { pages, done } = paginate(element);
-  // too many pages: put more on each page (drawn a little smaller) until it fits
-  for (let stretch = 1.05; maxPages && pages.length > maxPages && stretch < 3; stretch += 0.05) {
+  // too many pages: scale the content down a step at a time until it fits
+  for (let zoom = 0.97; maxPages && pages.length > maxPages && zoom >= 0.5; zoom -= 0.03) {
     done();
-    ({ pages, done } = paginate(element, stretch));
+    ({ pages, done } = paginate(element, zoom));
   }
   try {
     for (const [i, page] of pages.entries()) {
