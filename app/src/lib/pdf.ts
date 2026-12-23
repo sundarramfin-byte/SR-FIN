@@ -24,10 +24,14 @@ async function copyStyles(copy: Document) {
   await copy.fonts.ready;
 }
 
-/** Splits a document longer than one page into A4 pages, breaking between its tables. */
-function paginate(element: HTMLElement) {
+/**
+ * Splits a document longer than one page into A4 pages, breaking between its tables.
+ * `stretch` lets each page hold more than an A4's height (it is shrunk to fit when drawn).
+ */
+function paginate(element: HTMLElement, stretch = 1) {
   const a4 = (element.offsetWidth * 297) / 210;
   if (element.offsetHeight <= a4 * 1.3) return { pages: [element], done: () => {} }; // shrunk onto one page
+  const limit = a4 * stretch;
 
   const host = document.createElement("div");
   host.style.cssText = "position:absolute;left:-10000px;top:0";
@@ -47,7 +51,7 @@ function paginate(element: HTMLElement) {
     if (decor.includes(part) || part.tagName === "STYLE") continue;
     const copy = part.cloneNode(true) as HTMLElement;
     page.appendChild(copy);
-    if (page.offsetHeight > a4 + 1 && page.children.length > decor.length + 1) {
+    if (page.offsetHeight > limit + 1 && page.children.length > decor.length + 1) {
       page = addPage();
       page.appendChild(copy);
     }
@@ -58,9 +62,14 @@ function paginate(element: HTMLElement) {
 /**
  * Generates an A4 PDF Blob from a DOM element (the .doc element)
  */
-export async function generateInvoicePdf(element: HTMLElement): Promise<Blob> {
+export async function generateInvoicePdf(element: HTMLElement, maxPages?: number): Promise<Blob> {
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  const { pages, done } = paginate(element);
+  let { pages, done } = paginate(element);
+  // too many pages: put more on each page (drawn a little smaller) until it fits
+  for (let stretch = 1.05; maxPages && pages.length > maxPages && stretch < 3; stretch += 0.05) {
+    done();
+    ({ pages, done } = paginate(element, stretch));
+  }
   try {
     for (const [i, page] of pages.entries()) {
       const canvas = await html2canvas(page, {
@@ -87,8 +96,8 @@ export async function generateInvoicePdf(element: HTMLElement): Promise<Blob> {
 /**
  * Triggers a direct browser download of the generated PDF file
  */
-export async function downloadInvoicePdf(element: HTMLElement, filename: string): Promise<void> {
-  const blob = await generateInvoicePdf(element);
+export async function downloadInvoicePdf(element: HTMLElement, filename: string, maxPages?: number): Promise<void> {
+  const blob = await generateInvoicePdf(element, maxPages);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -111,9 +120,10 @@ export async function shareInvoicePdf(
   invoiceNo: string,
   cell?: string,
   /** What is being sent, for the message text. */
-  docLabel = "Invoice"
+  docLabel = "Invoice",
+  maxPages?: number
 ): Promise<{ method: "native" | "download_and_whatsapp" | "cancelled" }> {
-  const blob = await generateInvoicePdf(element);
+  const blob = await generateInvoicePdf(element, maxPages);
   const file = new File([blob], filename, { type: "application/pdf" });
 
   const cleanCell = (cell ?? "").replace(/\D/g, "");

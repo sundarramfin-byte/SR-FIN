@@ -94,7 +94,7 @@ export default function ClientSheet({ onClose, srNo, type, name, cell, company, 
     if (!doc) return;
     setSharing(true);
     try {
-      const res = await shareInvoicePdf(doc, filename, name || "Customer", srNo ?? "", cell, "Client Information Sheet");
+      const res = await shareInvoicePdf(doc, filename, name || "Customer", srNo ?? "", cell, "Client Information Sheet", 2);
       if (res.method === "download_and_whatsapp") toast.ok("PDF downloaded – attach it in WhatsApp");
     } catch (e) {
       toast.err(e);
@@ -117,7 +117,7 @@ export default function ClientSheet({ onClose, srNo, type, name, cell, company, 
               📝 Blank Sign
             </button>
           </div>
-          <DownloadPdfButton filename={filename} />
+          <DownloadPdfButton filename={filename} maxPages={2} />
           <button type="button" className="btn sm" disabled={sharing} onClick={share}>💬 {sharing ? "Preparing…" : "WhatsApp"}</button>
           <button className="btn secondary sm" onClick={() => window.print()}>🖨️ Print</button>
         </>
