@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { audit, customerStatus, customerType, nextCounter, pad, strMap } from "./lib";
 
 const formFields = {
@@ -198,6 +198,69 @@ export const remove = mutation({
     for (const vch of await ctx.db.query("vouchers").collect()) if (vch.customerId === id) await ctx.db.delete(vch._id);
     for (const f of files) await ctx.db.delete(f._id);
     await ctx.db.delete(id);
+    // Keep the customer counter aligned with the highest remaining SR number so deleting trailing test entries leaves no gap.
+    const last = await ctx.db.query("customers").withIndex("by_srSeq").order("desc").first();
+    const maxSeq = last ? last.srSeq : 0;
+    const counter = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", "customer")).unique();
+    if (counter && counter.value > maxSeq) {
+      await ctx.db.patch(counter._id, { value: maxSeq });
+    }
     await audit(ctx, "delete", "customer", id, `${c.srNo} ${c.name}`);
+  },
+});
+
+/**
+ * Renumbers all non-standard customers sequentially starting from S R. NO 0001
+ * (preserving their existing srSeq / creation order) and resets the "customer" counter
+ * to match, so new customers continue in order (e.g. 0001..0004 → next is 0005).
+ * Run with: npx convex run customers:renumberSrNumbers (add --prod for production).
+ */
+export const renumberSrNumbers = internalMutation({
+  args: { dryRun: v.optional(v.boolean()) },
+  handler: async (ctx, { dryRun }) => {
+    const all = await ctx.db.query("customers").collect();
+    const real = all
+      .filter((c) => !c.standard)
+      .sort((a, b) => a.srSeq - b.srSeq || a._creationTime - b._creationTime);
+
+    const changes: { id: string; name: string; from: string; to: string }[] = [];
+    for (let i = 0; i < real.length; i++) {
+      const seq = i + 1;
+      const srNo = `S R. NO ${pad(seq, 4)}`;
+      const c = real[i];
+      if (c.srSeq !== seq || c.srNo !== srNo) {
+        changes.push({ id: c._id, name: c.name, from: c.srNo, to: srNo });
+        if (!dryRun) await ctx.db.patch(c._id, { srSeq: seq, srNo });
+      }
+    }
+
+    const nextCount = real.length;
+    const counter = await ctx.db
+      .query("counters")
+      .withIndex("by_name", (q) => q.eq("name", "customer"))
+      .unique();
+    const previousCounter = counter?.value ?? 0;
+
+    if (!dryRun) {
+      if (counter) await ctx.db.patch(counter._id, { value: nextCount });
+      else await ctx.db.insert("counters", { name: "customer", value: nextCount });
+      await audit(
+        ctx,
+        "renumber",
+        "customer",
+        "counters",
+        `Renumbered ${changes.length}/${real.length} customers; customer counter ${previousCounter} -> ${nextCount}`,
+      );
+    }
+
+    return {
+      dryRun: !!dryRun,
+      totalCustomers: real.length,
+      updatedCustomers: changes.length,
+      previousCounter,
+      newCounter: nextCount,
+      nextSrNo: `S R. NO ${pad(nextCount + 1, 4)}`,
+      changes,
+    };
   },
 });
