@@ -1013,21 +1013,19 @@ body, input, select, textarea, button { text-transform: uppercase; }
 .client-sheet { font-size: 11px; }
 .client-sheet .cs { width: 100%; border-collapse: collapse; margin: 0 0 10px; }
 .client-sheet .cs td { border: 1px solid #222; padding: 3px 7px; font-size: 11px; vertical-align: top; }
-.client-sheet .cs td.no { width: 26px; border: none; padding: 3px 6px 3px 0; text-align: right; font-size: 10px; }
 .client-sheet .cs td.lb { width: 42%; background: #f1f1f1; }
 .client-sheet .cs td.vl { font-weight: 600; white-space: pre-line; }
-.client-sheet .cs.head td.lb { width: 42%; border: none; background: none; font-weight: 700; padding-left: 0; }
-.client-sheet .cs.head td.vl { border: none; }
 .client-sheet .cs-declare { margin: 12px 0 0; padding: 8px 10px; background: var(--c-primary-light); border-radius: 6px; font-size: 10.5px; break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .client-sheet .sign { break-inside: avoid; page-break-inside: avoid; }
-.client-sheet .cs-title { font-weight: 700; font-size: 12px; margin: 6px 0 4px; }
+/* each section: a bold heading over its table, never split across pages */
+.client-sheet .cs-sec { break-inside: avoid; page-break-inside: avoid; }
+.client-sheet .cs-sec .cs { margin-bottom: 12px; }
+.client-sheet .cs-title { margin: 4px 0 4px; font-size: 13.5px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; color: #012245; }
 @media print {
   .client-sheet .cs { break-inside: avoid; page-break-inside: avoid; }
   .client-sheet .cs td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .client-sheet .cs td { border: 1px solid #222 !important; padding: 3px 7px !important; font-size: 11px !important; }
-  .client-sheet .cs td.no { border: none !important; padding: 3px 6px 3px 0 !important; font-size: 10px !important; }
   .client-sheet .cs td.lb { background: #f1f1f1 !important; }
-  .client-sheet .cs.head td { border: none !important; padding-left: 0 !important; background: none !important; }
 }
 
 /* ---------- printed reports (day book, yearly) ---------- */

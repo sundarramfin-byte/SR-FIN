@@ -27,21 +27,24 @@ const join = (...p: (string | undefined)[]) => p.map((x) => x?.trim()).filter(Bo
 const address = (a: Sec) => join(a.doorNo, a.villaFlat, a.street, a.village, a.taluk, a.district);
 const years = (v?: string) => (v ? `${v} YEARS` : "");
 
-type Row = [no: string | null, label: string, value?: string | null];
+type Row = [label: string, value?: string | null];
 
-function Block({ rows }: { rows: Row[] }) {
+/** One section of the sheet: a bold heading over its table, kept together on one page. */
+function Block({ title, rows }: { title: string; rows: Row[] }) {
   return (
-    <table className="cs">
-      <tbody>
-        {rows.map(([no, label, value], i) => (
-          <tr key={i}>
-            <td className="no">{no}</td>
-            <td className="lb">{label}</td>
-            <td className="vl">{value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <section className="cs-sec">
+      <h3 className="cs-title">{title}</h3>
+      <table className="cs">
+        <tbody>
+          {rows.map(([label, value], i) => (
+            <tr key={i}>
+              <td className="lb">{label}</td>
+              <td className="vl">{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -68,7 +71,7 @@ export default function ClientSheet({ onClose, srNo, type, name, cell, company, 
   const pick = (id: string) => { setFileId(id); setDsaNameEdit(null); setDsaCodeEdit(null); };
   const generic = (fields: FieldDef[], data: Sec): Row[] =>
     fields.filter((f) => data[f.key]).map((f): Row => [
-      null, f.label,
+      f.label,
       f.type === "date" ? dob(data[f.key]) : f.type === "number" && /income|cost/i.test(f.key) ? money(data[f.key]) : data[f.key],
     ]);
   const hasRows = (r: Row[]) => r.length > 0;
@@ -79,10 +82,10 @@ export default function ClientSheet({ onClose, srNo, type, name, cell, company, 
   const cards = existingLoans.filter((l) => /credit/i.test(l.loanType ?? ""));
   const loans = existingLoans.filter((l) => !/credit/i.test(l.loanType ?? ""));
   const ref = (r: Sec): Row[] => [
-    [null, "REFERENCE (FRIEND) NAME", r.name],
-    [null, "PHONE NO", r.phone],
-    [null, "ADDRESS", r.address],
-    [null, "REFERENCE (RELATION) NAME", r.relation],
+    ["REFERENCE (FRIEND) NAME", r.name],
+    ["PHONE NO", r.phone],
+    ["ADDRESS", r.address],
+    ["REFERENCE (RELATION) NAME", r.relation],
   ];
   const mail = (v?: string) => v ?? "";
   const toast = useToast();
@@ -152,78 +155,78 @@ export default function ClientSheet({ onClose, srNo, type, name, cell, company, 
               <div style={{ textAlign: "right" }}>Date: <b>{fmtDate(today())}</b><br />Customer Type: <b>{type}</b><br />Loan File: <b>{file?.fileNo || "—"}</b></div>
             </div>
           </Letterhead>
-          <Block rows={[
-            [null, "Purchase Cost", money(loanRequirement.purchaseCost)],
-            [null, "Take Over", money(loanRequirement.takeOver || "0")],
-            [null, "Top-up", money(loanRequirement.topUp || "0")],
-            [null, "LOAN AMOUNT", money(loanRequirement.loanAmount)],
-            [null, "TENURE", years(loanRequirement.tenure)],
-            [null, "Type of loan", loanRequirement.loanType],
+          <Block title="Loan Requirement" rows={[
+            ["Purchase Cost", money(loanRequirement.purchaseCost)],
+            ["Take Over", money(loanRequirement.takeOver || "0")],
+            ["Top-up", money(loanRequirement.topUp || "0")],
+            ["LOAN AMOUNT", money(loanRequirement.loanAmount)],
+            ["TENURE", years(loanRequirement.tenure)],
+            ["Type of loan", loanRequirement.loanType],
           ]} />
-          <Block rows={[
-            ["1", "APPLICANT NAME", name],
-            ["2", "FATHER NAME", applicant.father],
-            ["3", "MOTHER NAME", applicant.mother],
-            ["4", "DOB", dob(applicant.dob)],
-            ["5", "AGE", applicant.age || ageFrom(applicant.dob ?? "")],
-            ["6", "QUALIFICATION", applicant.qualification],
-            ["7", "SINGLE OR MARRIED", applicant.marital],
-            ["8", "SPOUSE NAME", applicant.spouse || applicant.husband],
-            ["9", "PERSONAL MAIL ID", mail(applicant.personalMail)],
-            [null, "PAN NO", applicant.pan],
-            [null, "Aadhaar", applicant.aadhaar],
-            ["11", "CONTACT NO", cell],
-            ["12", "CURRENT ADDRESS PROOF", currentAddress.proof],
-            ["13", "CURRENT ADDRESS", address(currentAddress)],
-            ["14", "PIN CODE", currentAddress.pin],
-            ["15", "LANDMARK", currentAddress.landmark],
-            ["16", "YEARS AT CURRENT RESIDENCE", years(currentAddress.yearsAtResidence)],
-            ["17", "TOTAL YEARS IN CITY", years(currentAddress.totalYearsInCity)],
-            ["18", "RENT OR OWN", currentAddress.rentOrOwn],
-            ["19", "PERMANENT ADDRESS PROOF", permanentAddress.proof],
-            ["20", "PERMANENT ADDRESS", join(address(permanentAddress), permanentAddress.pin)],
+          <Block title="Applicant Details" rows={[
+            ["APPLICANT NAME", name],
+            ["FATHER NAME", applicant.father],
+            ["MOTHER NAME", applicant.mother],
+            ["DOB", dob(applicant.dob)],
+            ["AGE", applicant.age || ageFrom(applicant.dob ?? "")],
+            ["QUALIFICATION", applicant.qualification],
+            ["SINGLE OR MARRIED", applicant.marital],
+            ["SPOUSE NAME", applicant.spouse || applicant.husband],
+            ["PERSONAL MAIL ID", mail(applicant.personalMail)],
+            ["PAN NO", applicant.pan],
+            ["Aadhaar", applicant.aadhaar],
+            ["CONTACT NO", cell],
+            ["CURRENT ADDRESS PROOF", currentAddress.proof],
+            ["CURRENT ADDRESS", address(currentAddress)],
+            ["PIN CODE", currentAddress.pin],
+            ["LANDMARK", currentAddress.landmark],
+            ["YEARS AT CURRENT RESIDENCE", years(currentAddress.yearsAtResidence)],
+            ["TOTAL YEARS IN CITY", years(currentAddress.totalYearsInCity)],
+            ["RENT OR OWN", currentAddress.rentOrOwn],
+            ["PERMANENT ADDRESS PROOF", permanentAddress.proof],
+            ["PERMANENT ADDRESS", join(address(permanentAddress), permanentAddress.pin)],
           ]} />
           {!company && (
-            <Block rows={[
-              ["21", "OFFICE NAME", employment.officeName],
-              ["22", "CURRENT ADDRESS", employment.officeAddress],
-              [null, "MAIL ID", mail(employment.officeEmail)],
-              [null, "CONTACT NO", employment.officeContact],
-              ["23", "TOTAL YEARS IN CURRENT JOB", years(employment.yearsInJob)],
-              ["24", "TOTAL EXPERIENCE", years(employment.totalExperience)],
+            <Block title="Employment Details" rows={[
+              ["OFFICE NAME", employment.officeName],
+              ["CURRENT ADDRESS", employment.officeAddress],
+              ["MAIL ID", mail(employment.officeEmail)],
+              ["CONTACT NO", employment.officeContact],
+              ["TOTAL YEARS IN CURRENT JOB", years(employment.yearsInJob)],
+              ["TOTAL EXPERIENCE", years(employment.totalExperience)],
             ]} />
           )}
           {company && (
             <>
-              {hasRows(generic(companyFields, companyD)) && <Block rows={[[null, "BUSINESS DETAILS"], ...generic(companyFields, companyD)]} />}
-              {hasRows(generic(officeBusinessFields, officeDetails)) && <Block rows={[[null, "OFFICE / BUSINESS DETAILS"], ...generic(officeBusinessFields, officeDetails)]} />}
-              {hasRows(generic(coEmploymentFields, coEmployment)) && <Block rows={[[null, "CO-APPLICANT EMPLOYMENT / BUSINESS"], ...generic(coEmploymentFields, coEmployment)]} />}
+              {hasRows(generic(companyFields, companyD)) && <Block title="Business Details" rows={generic(companyFields, companyD)} />}
+              {hasRows(generic(officeBusinessFields, officeDetails)) && <Block title="Office / Business Details" rows={generic(officeBusinessFields, officeDetails)} />}
+              {hasRows(generic(coEmploymentFields, coEmployment)) && <Block title="Co-applicant Employment / Business" rows={generic(coEmploymentFields, coEmployment)} />}
               {directors.map((d, i) => hasRows(generic(directorFields, d)) && (
-                <Block key={i} rows={[[null, `DIRECTOR ${i + 1}`], ...generic(directorFields, d)]} />
+                <Block key={i} title={`Director ${i + 1} Details`} rows={generic(directorFields, d)} />
               ))}
             </>
           )}
-          <Block rows={[
-            ["25", "CO-APPLICANT NAME", co.name],
-            [null, "HUSBAND NAME", co.husband || co.spouse],
-            ["26", "FATHER NAME", co.father],
-            ["27", "MOTHER NAME", co.mother],
-            ["28", "DOB", dob(co.dob)],
-            ["29", "AGE", co.age || ageFrom(co.dob ?? "")],
-            ["30", "QUALIFICATION", co.qualification],
-            ["31", "SINGLE OR MARRIED", co.marital],
-            ["32", "CONTACT NO", co.mobile],
-            ["33", "PERSONAL MAIL ID", mail(co.personalMail)],
-            ["34", "ADDRESS", co.permanentAddress || address(co)],
-            ["35", "PIN CODE", co.pin],
-            ["36", "LANDMARK", co.landmark],
+          <Block title="Co-applicant Details" rows={[
+            ["CO-APPLICANT NAME", co.name],
+            ["HUSBAND NAME", co.husband || co.spouse],
+            ["FATHER NAME", co.father],
+            ["MOTHER NAME", co.mother],
+            ["DOB", dob(co.dob)],
+            ["AGE", co.age || ageFrom(co.dob ?? "")],
+            ["QUALIFICATION", co.qualification],
+            ["SINGLE OR MARRIED", co.marital],
+            ["CONTACT NO", co.mobile],
+            ["PERSONAL MAIL ID", mail(co.personalMail)],
+            ["ADDRESS", co.permanentAddress || address(co)],
+            ["PIN CODE", co.pin],
+            ["LANDMARK", co.landmark],
           ]} />
-          <Block rows={ref(r1).map((r, i): Row => (i === 0 ? ["37", r[1], r[2]] : r))} />
-          <Block rows={ref(r2).map((r, i): Row => (i === 0 ? ["38", r[1], r[2]] : r))} />
-          <Block rows={[
-            ["39", "OBLIGATION", sum(existingLoans, "emi") ? money(sum(existingLoans, "emi")) : ""],
-            ["40", "CREDIT CARD", cards.length ? money(sum(cards, "outstanding")) : ""],
-            ["41", "LOANS", loans.length ? money(sum(loans, "outstanding")) : ""],
+          <Block title="Reference 1" rows={ref(r1)} />
+          <Block title="Reference 2" rows={ref(r2)} />
+          <Block title="Existing Obligations" rows={[
+            ["OBLIGATION", sum(existingLoans, "emi") ? money(sum(existingLoans, "emi")) : ""],
+            ["CREDIT CARD", cards.length ? money(sum(cards, "outstanding")) : ""],
+            ["LOANS", loans.length ? money(sum(loans, "outstanding")) : ""],
           ]} />
           <div className="cs-declare">
             <b>DECLARATION:</b><br />
