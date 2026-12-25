@@ -502,6 +502,7 @@ select { cursor: pointer; }
   transform: translate(-50%, -50%);
   opacity: 0.08;
   pointer-events: none;
+  z-index: 2; /* above the content, even content the PDF puts in a scaled (transformed) layer */
 }
 /* double border: logo blue outside, logo yellow inside */
 .doc-frame {
@@ -512,6 +513,7 @@ select { cursor: pointer; }
   left: 6mm;
   border: 3px solid #012245;
   pointer-events: none;
+  z-index: 2;
 }
 .doc-frame::after {
   content: "";
@@ -1011,6 +1013,8 @@ body, input, select, textarea, button { text-transform: uppercase; }
 
 /* ---------- client information sheet (printed application summary) ---------- */
 .client-sheet { font-size: 11px; }
+/* the sheet is mostly shaded table cells: a stronger watermark keeps the logo readable through them */
+.client-sheet .doc-watermark { opacity: 0.14; }
 .client-sheet .cs { width: 100%; border-collapse: collapse; margin: 0 0 10px; }
 .client-sheet .cs td { border: 1px solid #222; padding: 3px 7px; font-size: 11px; vertical-align: top; }
 .client-sheet .cs td.lb { width: 42%; background: #f1f1f1; }
