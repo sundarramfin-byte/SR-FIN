@@ -1033,21 +1033,52 @@ body, input, select, textarea, button { text-transform: uppercase; }
 /* ---------- printed reports (day book, yearly) ---------- */
 .print-only { display: none; }
 .report-head { text-align: center; margin-bottom: 10px; font-size: 13px; }
-.report-sheet {
+/* Match the A4 print layout directly on screen (overrides .print-area's flex modal layout). */
+.print-area.report.report-sheet {
+  display: block;
   position: relative;
   background: #fff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 13mm 15mm;
-  min-height: 520px;
-  box-shadow: var(--shadow);
+  color: #111;
+  width: min(210mm, 100%);
+  min-height: 297mm;
+  margin: 0 auto 14px;
+  padding: 14mm 18mm;
+  border: 1px solid #c9d2cc;
+  border-radius: 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  overflow: visible;
+  box-sizing: border-box;
 }
-.report-sheet .doc-watermark { width: 52%; }
-.report-sheet .table-wrap { box-shadow: none; }
-.report-sheet .t td.particulars-cell { white-space: normal; overflow-wrap: anywhere; max-width: 280px; }
-.report-sheet .doc-head { padding-bottom: 10px; margin-bottom: 12px; }
+.print-area.report.report-sheet.landscape {
+  width: min(297mm, 100%);
+  min-height: 210mm;
+}
+.report-sheet .doc-frame { top: 10mm; right: 12mm; bottom: 10mm; left: 12mm; }
+.report-sheet .doc-watermark { width: 54%; }
+.report-sheet .doc-head { padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid #205448; }
 .report-sheet .doc-head .logo { width: 72px; height: 72px; }
 .report-sheet .doc-title { margin: 8px 0 14px; font-size: 15px; }
+.report-sheet .table-wrap { overflow-x: auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.report-sheet table.t { width: 100%; border-collapse: collapse; }
+.report-sheet table.t th,
+.report-sheet table.t td {
+  border: 1px solid #888;
+  padding: 4px 5px;
+  font-size: 10px;
+  letter-spacing: 0;
+  background: transparent;
+}
+.report-sheet table.t th {
+  background: #e2f0e6;
+  color: #063d30;
+  font-weight: 700;
+  white-space: normal;
+}
+.report-sheet table.t tfoot td {
+  background: #f5f9f6;
+  font-weight: 700;
+}
+.report-sheet .t td.particulars-cell { white-space: normal; overflow-wrap: anywhere; }
 @media print {
   .print-only { display: block; }
   /* the on-screen layout scrolls inside fixed-height boxes, which cut the printout off */
@@ -1055,14 +1086,17 @@ body, input, select, textarea, button { text-transform: uppercase; }
     display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important;
     position: static !important; isolation: auto !important; padding: 0 !important; margin: 0 !important; background: none !important;
   }
-  .print-area.report {
-    box-sizing: border-box; padding: 14mm 18mm !important; min-height: 0 !important; overflow: visible !important;
+  .print-area.report.report-sheet,
+  .print-area.report.report-sheet.landscape {
+    width: 100% !important; min-height: 0 !important; margin: 0 !important;
+    padding: 14mm 18mm !important; overflow: visible !important;
     border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
     -webkit-box-decoration-break: clone; box-decoration-break: clone;
   }
-  .report-sheet .doc-watermark { width: 54%; }
   .report .table-wrap { overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
-  .report table.t th, .report table.t td { border: 1px solid #888; padding: 4px 5px; font-size: 10px; letter-spacing: 0; }
+  .report table.t th, .report table.t td {
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
   .report table.t tr { break-inside: avoid; }
   .report table.t tfoot { display: table-row-group; } /* totals once, at the end */
 }

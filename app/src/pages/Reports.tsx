@@ -68,7 +68,7 @@ export function Yearly() {
         </Fld>
         <button className="btn secondary" onClick={() => window.print()}>Print</button>
       </PageHead>
-      <div className="print-area report report-sheet">
+      <div className="print-area report report-sheet landscape">
         <ReportHead title={`PAYOUT CHARGES: YEAR ${fy} TO ${fy + 1}`} landscape />
         <div className="table-wrap">
           <table className="t">
