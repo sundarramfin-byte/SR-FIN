@@ -1,16 +1,15 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { Letterhead } from "../components/Letterhead";
+import { Letterhead, PageDecor } from "../components/Letterhead";
 import { Empty, Fld, PageHead, DateInput } from "../components/ui";
 import { FY_START, fmtDate, inr, MONTHS, today } from "../lib/format";
 
-/** Page setup and company letterhead header (same logo header as Receipt / Voucher / Invoice). */
+/** Page border, SR logo watermark, and company letterhead (same as Client Sheet / Receipt / Voucher). */
 function ReportHead({ title, landscape }: { title: string; landscape?: boolean }) {
   return (
     <>
-      {/* no paper margin = no web address on the printout; the spacing is in styles.css */}
-      <style>{`@page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 0; }`}</style>
+      <PageDecor landscape={landscape} />
       <Letterhead title={title} />
     </>
   );

@@ -500,7 +500,7 @@ select { cursor: pointer; }
   left: 50%;
   width: 60%;
   transform: translate(-50%, -50%);
-  opacity: 0.08;
+  opacity: 0.14;
   pointer-events: none;
   z-index: 2; /* above the content, even content the PDF puts in a scaled (transformed) layer */
 }
@@ -1013,8 +1013,6 @@ body, input, select, textarea, button { text-transform: uppercase; }
 
 /* ---------- client information sheet (printed application summary) ---------- */
 .client-sheet { font-size: 11px; }
-/* the sheet is mostly shaded table cells: a stronger watermark keeps the logo readable through them */
-.client-sheet .doc-watermark { opacity: 0.14; }
 .client-sheet .cs { width: 100%; border-collapse: collapse; margin: 0 0 10px; }
 .client-sheet .cs td { border: 1px solid #222; padding: 3px 7px; font-size: 11px; vertical-align: top; }
 .client-sheet .cs td.lb { width: 42%; background: #f1f1f1; }
@@ -1036,12 +1034,15 @@ body, input, select, textarea, button { text-transform: uppercase; }
 .print-only { display: none; }
 .report-head { text-align: center; margin-bottom: 10px; font-size: 13px; }
 .report-sheet {
+  position: relative;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px 24px;
+  padding: 13mm 15mm;
+  min-height: 520px;
   box-shadow: var(--shadow);
 }
+.report-sheet .doc-watermark { width: 52%; }
 .report-sheet .table-wrap { box-shadow: none; }
 .report-sheet .doc-head { padding-bottom: 10px; margin-bottom: 12px; }
 .report-sheet .doc-head .logo { width: 72px; height: 72px; }
@@ -1054,10 +1055,11 @@ body, input, select, textarea, button { text-transform: uppercase; }
     position: static !important; isolation: auto !important; padding: 0 !important; margin: 0 !important; background: none !important;
   }
   .print-area.report {
-    box-sizing: border-box; padding: 10mm 8mm !important; overflow: visible !important;
+    box-sizing: border-box; padding: 14mm 18mm !important; min-height: 0 !important; overflow: visible !important;
     border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
     -webkit-box-decoration-break: clone; box-decoration-break: clone;
   }
+  .report-sheet .doc-watermark { width: 54%; }
   .report .table-wrap { overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
   .report table.t th, .report table.t td { border: 1px solid #888; padding: 4px 5px; font-size: 10px; letter-spacing: 0; }
   .report table.t tr { break-inside: avoid; }
