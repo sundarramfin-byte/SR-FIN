@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { audit, nextCounter, pad, paymentLines, sumLines } from "./lib";
 
 function check<T extends { particulars: string; amount: number }>(lines: T[]): T[] {
@@ -15,7 +15,9 @@ function check<T extends { particulars: string; amount: number }>(lines: T[]): T
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const rows = await ctx.db.query("receipts").withIndex("by_seq").order("desc").take(300);
+    const rows = (await ctx.db.query("receipts").withIndex("by_date").order("asc").collect()).sort((a, b) =>
+      a.date === b.date ? a.receiptSeq - b.receiptSeq || a._creationTime - b._creationTime : a.date < b.date ? -1 : 1,
+    );
     return Promise.all(
       rows.map(async (r) => {
         const c = await ctx.db.get(r.customerId);
@@ -83,6 +85,67 @@ export const remove = mutation({
     const r = await ctx.db.get(id);
     if (!r) throw new Error("Receipt not found");
     await ctx.db.delete(id);
+    // Keep the receipt counter aligned with the highest remaining number so deleting trailing test entries leaves no gap.
+    const last = await ctx.db.query("receipts").withIndex("by_seq").order("desc").first();
+    const maxSeq = last ? last.receiptSeq : 0;
+    const counter = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", "receipt")).unique();
+    if (counter && counter.value > maxSeq) {
+      await ctx.db.patch(counter._id, { value: maxSeq });
+    }
     await audit(ctx, "delete", "receipt", id, r.receiptNo);
+  },
+});
+
+/**
+ * Renumbers all receipts sequentially starting from R-00001 in chronological order
+ * (date asc, then receiptSeq asc, then _creationTime asc) and resets the "receipt" counter.
+ * Run with: npx convex run receipts:renumberReceiptNumbers (add --prod for production).
+ */
+export const renumberReceiptNumbers = internalMutation({
+  args: { dryRun: v.optional(v.boolean()) },
+  handler: async (ctx, { dryRun }) => {
+    const rows = (await ctx.db.query("receipts").collect()).sort((a, b) =>
+      a.date === b.date ? a.receiptSeq - b.receiptSeq || a._creationTime - b._creationTime : a.date < b.date ? -1 : 1,
+    );
+
+    const changes: { id: string; date: string; from: string; to: string }[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const seq = i + 1;
+      const receiptNo = `R-${pad(seq)}`;
+      const r = rows[i];
+      if (r.receiptSeq !== seq || r.receiptNo !== receiptNo) {
+        changes.push({ id: r._id, date: r.date, from: r.receiptNo, to: receiptNo });
+        if (!dryRun) await ctx.db.patch(r._id, { receiptSeq: seq, receiptNo });
+      }
+    }
+
+    const nextCount = rows.length;
+    const counter = await ctx.db
+      .query("counters")
+      .withIndex("by_name", (q) => q.eq("name", "receipt"))
+      .unique();
+    const previousCounter = counter?.value ?? 0;
+
+    if (!dryRun) {
+      if (counter) await ctx.db.patch(counter._id, { value: nextCount });
+      else await ctx.db.insert("counters", { name: "receipt", value: nextCount });
+      await audit(
+        ctx,
+        "renumber",
+        "receipt",
+        "counters",
+        `Renumbered ${changes.length}/${rows.length} receipts; receipt counter ${previousCounter} -> ${nextCount}`,
+      );
+    }
+
+    return {
+      dryRun: !!dryRun,
+      totalReceipts: rows.length,
+      updatedReceipts: changes.length,
+      previousCounter,
+      newCounter: nextCount,
+      nextReceiptNo: `R-${pad(nextCount + 1)}`,
+      changes,
+    };
   },
 });

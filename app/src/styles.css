@@ -1035,6 +1035,17 @@ body, input, select, textarea, button { text-transform: uppercase; }
 /* ---------- printed reports (day book, yearly) ---------- */
 .print-only { display: none; }
 .report-head { text-align: center; margin-bottom: 10px; font-size: 13px; }
+.report-sheet {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+}
+.report-sheet .table-wrap { box-shadow: none; }
+.report-sheet .doc-head { padding-bottom: 10px; margin-bottom: 12px; }
+.report-sheet .doc-head .logo { width: 72px; height: 72px; }
+.report-sheet .doc-title { margin: 8px 0 14px; font-size: 15px; }
 @media print {
   .print-only { display: block; }
   /* the on-screen layout scrolls inside fixed-height boxes, which cut the printout off */
@@ -1044,6 +1055,7 @@ body, input, select, textarea, button { text-transform: uppercase; }
   }
   .print-area.report {
     box-sizing: border-box; padding: 10mm 8mm !important; overflow: visible !important;
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
     -webkit-box-decoration-break: clone; box-decoration-break: clone;
   }
   .report .table-wrap { overflow: visible; border: 0; border-radius: 0; box-shadow: none; }

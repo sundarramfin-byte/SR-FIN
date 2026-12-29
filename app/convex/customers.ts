@@ -86,21 +86,44 @@ export const standard = query({
   args: {},
   handler: async (ctx) => {
     const rows = (await ctx.db.query("customers").withIndex("by_srSeq", (q) => q.eq("srSeq", 0)).collect()).filter((c) => c.standard);
-    return STANDARD_CUSTOMERS.flatMap((s) => {
+    const people = STANDARD_CUSTOMERS.flatMap((s) => {
       const c = rows.find((r) => r.name === s.name);
       return c ? [{ _id: c._id, srNo: "", name: c.name, cell: c.cell, customerType: "Standard" }] : [];
     });
+    const peopleNames = new Set(STANDARD_CUSTOMERS.map((s) => s.name.trim().toLowerCase()));
+    const banks = await ctx.db.query("banks").withIndex("by_name").collect();
+    const activeBankNames = new Set(banks.filter((b) => b.active).map((b) => b.name.trim().toLowerCase()));
+    const bankRows = rows
+      .filter((r) => {
+        const key = r.name.trim().toLowerCase();
+        return !peopleNames.has(key) && activeBankNames.has(key);
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
+      .map((c) => ({ _id: c._id, srNo: "", name: c.name, cell: c.cell, customerType: "Bank" }));
+    return [...people, ...bankRows];
   },
 });
 
-/** Idempotent: creates the standard customers that do not exist yet. */
+/** Idempotent: creates the standard payers (directors + all active banks) that do not exist yet. */
 export const ensureStandard = mutation({
   args: {},
   handler: async (ctx) => {
     const rows = (await ctx.db.query("customers").withIndex("by_srSeq", (q) => q.eq("srSeq", 0)).collect()).filter((c) => c.standard);
+    const seen = new Set(rows.map((r) => r.name.trim().toLowerCase()));
     for (const s of STANDARD_CUSTOMERS) {
-      if (rows.some((r) => r.name === s.name)) continue;
+      const key = s.name.trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
       await ctx.db.insert("customers", { ...s, srNo: "", srSeq: 0, customerType: "Salaried", status: "Enquiry", standard: true });
+    }
+    const banks = await ctx.db.query("banks").withIndex("by_name").collect();
+    for (const b of banks) {
+      if (!b.active) continue;
+      const name = b.name.trim();
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) continue;
+      seen.add(key);
+      await ctx.db.insert("customers", { name, cell: "", srNo: "", srSeq: 0, customerType: "Salaried", status: "Enquiry", standard: true });
     }
   },
 });

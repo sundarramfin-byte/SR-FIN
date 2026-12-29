@@ -75,6 +75,15 @@ function PaymentPage({ kind }: { kind: "receipt" | "voucher" }) {
               </tr>
             ))}
           </tbody>
+          {rows.length > 0 && (
+            <tfoot>
+              <tr>
+                <td colSpan={4}>Total (excluding cancelled)</td>
+                <td className="r">{inr(rows.filter((r) => !r.cancelled).reduce((s, r) => s + r.total, 0))}</td>
+                <td />
+              </tr>
+            </tfoot>
+          )}
         </table>
         {rows.length === 0 && <Empty text={`No ${kind}s yet.`} />}
       </div>
@@ -96,9 +105,10 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
 }) {
   const isReceipt = kind === "receipt";
   const standard = useQuery(api.customers.standard);
+  const banks = useQuery(api.banks.list, isReceipt ? {} : "skip");
   const ensureStandard = useMutation(api.customers.ensureStandard);
   const loanCustomers = useQuery(api.customers.list, {}) ?? [];
-  // B.S Kannan and K Valli come first on receipts, then every other customer
+  // B.S Kannan, K Valli, and all active banks come first on receipts, then every other customer
   const customers = isReceipt ? [...(standard ?? []), ...loanCustomers] : loanCustomers;
   const invoices = useQuery(api.invoices.list) ?? [];
   const heads = (useQuery(api.expenseHeads.list) ?? []).filter((h) => h.kind === (isReceipt ? "charge" : "expense"));
@@ -125,12 +135,13 @@ export function PaymentEditor({ kind, onClose, presetCustomerId, presetInvoiceId
       setLines([{ ...lines[0], particulars: `Against invoice ${inv.invoiceNo}`, amount: Math.max(inv.balance, 0) }]);
     }
   }
+  const activeBankCount = new Set((banks ?? []).filter((b) => b.active).map((b) => b.name.trim().toLowerCase())).size;
   const standardAsked = useRef(false);
   useEffect(() => {
-    if (!isReceipt || standard === undefined || standard.length >= 2 || standardAsked.current) return;
+    if (!isReceipt || standard === undefined || banks === undefined || standard.length >= 2 + activeBankCount || standardAsked.current) return;
     standardAsked.current = true;
     ensureStandard().catch(toast.err);
-  }, [isReceipt, standard, ensureStandard, toast]);
+  }, [isReceipt, standard, banks, activeBankCount, ensureStandard, toast]);
   const presetDone = useRef(false);
   useEffect(() => {
     if (presetDone.current || !presetInvoiceId) return;
