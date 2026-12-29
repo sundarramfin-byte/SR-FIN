@@ -1044,6 +1044,7 @@ body, input, select, textarea, button { text-transform: uppercase; }
 }
 .report-sheet .doc-watermark { width: 52%; }
 .report-sheet .table-wrap { box-shadow: none; }
+.report-sheet .t td.particulars-cell { white-space: normal; overflow-wrap: anywhere; max-width: 280px; }
 .report-sheet .doc-head { padding-bottom: 10px; margin-bottom: 12px; }
 .report-sheet .doc-head .logo { width: 72px; height: 72px; }
 .report-sheet .doc-title { margin: 8px 0 14px; font-size: 15px; }

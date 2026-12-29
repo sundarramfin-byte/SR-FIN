@@ -26,19 +26,21 @@ export const dayBook = query({
       .withIndex("by_date", (q) => q.gte("date", from).lte("date", to))
       .collect();
 
+    const joinPart = (lines: { particulars: string }[]) =>
+      lines.map((l) => l.particulars.trim()).filter(Boolean).join(", ");
     const entries = [
       ...receipts
         .filter((r) => !r.cancelled)
-        .map((r) => ({ date: r.date, ref: r.receiptNo, credit: r.total, debit: 0, seq: r._creationTime })),
+        .map((r) => ({ date: r.date, ref: r.receiptNo, particulars: joinPart(r.lines), credit: r.total, debit: 0, seq: r._creationTime })),
       ...vouchers
         .filter((r) => !r.cancelled)
-        .map((r) => ({ date: r.date, ref: r.voucherNo, credit: 0, debit: r.total, seq: r._creationTime })),
+        .map((r) => ({ date: r.date, ref: r.voucherNo, particulars: joinPart(r.lines), credit: 0, debit: r.total, seq: r._creationTime })),
     ].sort((a, b) => (a.date === b.date ? a.seq - b.seq : a.date < b.date ? -1 : 1));
 
     let balance = opening;
     const rows = entries.map((e) => {
       balance += e.credit - e.debit;
-      return { date: e.date, ref: e.ref, credit: e.credit, debit: e.debit, balance };
+      return { date: e.date, ref: e.ref, particulars: e.particulars, credit: e.credit, debit: e.debit, balance };
     });
     return {
       opening,

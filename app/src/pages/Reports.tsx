@@ -31,19 +31,20 @@ export function DayBook() {
         <ReportHead title={`DAY BOOK: ${fmtDate(from)} TO ${fmtDate(to)}`} />
         <div className="table-wrap">
           <table className="t">
-            <thead><tr><th>S.No</th><th>Date</th><th>Receipt / Voucher no</th><th className="r">Credit</th><th className="r">Debit</th><th className="r">Balance</th></tr></thead>
+            <thead><tr><th>S.No</th><th>Date</th><th>Receipt / Voucher no</th><th>Particulars</th><th className="r">Credit</th><th className="r">Debit</th><th className="r">Balance</th></tr></thead>
             <tbody>
-              <tr><td /><td /><td><i>Opening balance</i></td><td /><td /><td className="r">{inr(d?.opening ?? 0)}</td></tr>
+              <tr><td /><td /><td /><td><i>Opening balance</i></td><td /><td /><td className="r">{inr(d?.opening ?? 0)}</td></tr>
               {(d?.rows ?? []).map((r, i) => (
                 <tr key={i}>
                   <td>{i + 1}</td><td>{fmtDate(r.date)}</td><td>{r.ref}</td>
+                  <td className="particulars-cell">{r.particulars}</td>
                   <td className="r">{r.credit ? inr(r.credit) : ""}</td><td className="r">{r.debit ? inr(r.debit) : ""}</td>
                   <td className="r">{inr(r.balance)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr><td colSpan={3}>Total / Closing balance</td><td className="r">{inr(d?.totalCredit ?? 0)}</td><td className="r">{inr(d?.totalDebit ?? 0)}</td><td className="r">{inr(d?.closing ?? 0)}</td></tr>
+              <tr><td colSpan={4}>Total / Closing balance</td><td className="r">{inr(d?.totalCredit ?? 0)}</td><td className="r">{inr(d?.totalDebit ?? 0)}</td><td className="r">{inr(d?.closing ?? 0)}</td></tr>
             </tfoot>
           </table>
           {d && d.rows.length === 0 && <Empty text="No receipts or vouchers in this period." />}
